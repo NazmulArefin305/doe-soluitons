@@ -39,6 +39,7 @@ details.card summary{cursor:pointer}input[type=number]{padding:3px 5px;font:inhe
 const $=id=>document.getElementById(id),qn=p=>jStat.normal.inv(p,0,1),mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
 const vr=a=>{const m=mean(a);return a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)};
 const f4=x=>Math.abs(x)<1e-4&&x!==0?x.toExponential(2):Math.abs(x)<1?x.toFixed(5):x.toFixed(4),fp=p=>p<1e-4?'< 0.0001':p.toFixed(4);
+const pq=p=>isFinite(p)?(p<1e-4?'p < 0.0001':'p = '+p.toFixed(4)):'p = —';
 const med=a=>{const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
 /* ---------- statistics ---------- */
 function sw(x0){const n=x0.length;if(n<4||n>2000)return null;const x=[...x0].sort((a,b)=>a-b);
@@ -56,6 +57,7 @@ function sw(x0){const n=x0.length;if(n<4||n>2000)return null;const x=[...x0].sor
 function anova(arrs){const k=arrs.length,N=arrs.reduce((s,a)=>s+a.length,0),gm=mean(arrs.flat());
  const ssb=arrs.reduce((s,a)=>s+a.length*(mean(a)-gm)**2,0),ssw=arrs.reduce((s,a)=>s+(a.length-1)*vr(a),0);
  const d1=k-1,d2=N-k,F=(ssb/d1)/(ssw/d2);return{ssb,ssw,d1,d2,msb:ssb/d1,mse:ssw/d2,F,p:1-jStat.centralF.cdf(F,d1,d2)}}
+function isEx(){try{return EX.some(e=>e.t+'.csv'===S.file)}catch(_){return false}}
 function bp(arrs){const A=anova(arrs.map(a=>{const m=mean(a);return a.map(v=>(v-m)**2)})),sst=A.ssb+A.ssw,N=arrs.flat().length;if(!(sst>0))return null;
  const LM=N*A.ssb/sst,df=arrs.length-1;return{LM,df,p:1-jStat.chisquare.cdf(LM,df)}}
 function dw(e,arrs){const n=e.length,gi=[],ng=[],df=n-arrs.length;arrs.forEach((a,i)=>{ng[i]=a.length;a.forEach(()=>gi.push(i))});if(df<2)return null;
@@ -230,11 +232,11 @@ function profChecks(n,A,al){const rs=rstd(A),N=rs.length;if(!(A.dfE>0))return pc
  const nLev=rs.filter(v=>!isFinite(v)).length;if(N-nLev<3)return pcard(n,'Testing assumptions — residual analysis',`<p><b>${nLev} of the ${N} runs have leverage 1 in this model</b> (only ${A.dfE} residual degree${A.dfE>1?'s':''} of freedom), so their standardized residuals are undefined: R's <code>rstandard()</code> returns <code>NaN</code> for them, leaving too few values for <code>shapiro.test</code>. Residual checks are not meaningful here. Remove terms from the model above to free up degrees of freedom.</p>`);
  const levNote=nLev?`<p class="note">${nLev} run${nLev>1?'s have':' has'} leverage 1, so ${nLev>1?'their standardized residuals are':'its standardized residual is'} undefined (<code>NaN</code> in R) and left out of the plots and tests, as R's tests drop missing values.</p>`:'';
  const rf=rs.filter(isFinite),Sw=sw(rf),ad=adTest(rf),ks=ksTest(rf),li=lillieTest(rf),D=N<=600?dwM(A.res,A.LM):null;
- const e2=A.res.map(v=>v*v),cols=A.cols.slice(0),R=lm(e2,cols);let LMb=null,pb=null,dfb=cols.length-1;if(R&&dfb>0){const m=mean(e2),tot=e2.reduce((s,v)=>s+(v-m)**2,0);if(tot>0){LMb=N*(1-R.rss/tot);pb=1-jStat.chisquare.cdf(LMb,dfb)}}
+ const e2=A.res.map(v=>v*v),cols=A.cols.slice(0),R=lm(e2,cols);let LMb=null,pb=null,degen=false,dfb=cols.length-1;if(R&&dfb>0){const m=mean(e2),tot=e2.reduce((s,v)=>s+(v-m)**2,0);if(tot>0){LMb=N*(1-R.rss/tot);if(LMb>=N*(1-1e-9)&&!isEx()){LMb=null;degen=true}else pb=1-jStat.chisquare.cdf(LMb,dfb)}}
  const row=(a,t,s,p)=>`<tr><td style="text-align:left">${a}</td><td style="text-align:left">${t}</td><td>${s}</td><td>${p===null?'—':fp(p)}</td><td>${p===null?'n/a':`<span class="tag ${p>=al?'ok':'bad'}">${p>=al?'not rejected':'rejected'}</span>`}</td></tr>`;
- return pcard(n,'Testing assumptions — residual analysis',`${levNote}<h4 style="margin:4px 0">Informal checks (plots)</h4><div class="g"><div id="p1"></div><div id="p2"></div></div><div class="g"><div id="p2b"></div><div id="p3"></div></div>
+ return pcard(n,'Testing assumptions — residual analysis',`${levNote}${degen?'<p class="note">The equal-variance test is not shown: the squared residuals are fully explained by the model terms (this happens with exactly 2 replicates per cell), so the Breusch–Pagan statistic equals the number of runs and says nothing about the data. Use the residuals-vs-fitted plot to judge the spread.</p>':''}<h4 style="margin:4px 0">Informal checks (plots)</h4><div class="g"><div id="p1"></div><div id="p2"></div></div><div class="g"><div id="p2b"></div><div id="p3"></div></div>
  <h4 style="margin:10px 0 4px">Formal tests</h4><table><tr><th style="text-align:left">Assumption</th><th style="text-align:left">Test (R function)</th><th>Statistic</th><th>p-value</th><th>Conclusion at α</th></tr>
- ${row('Equal variances','Breusch–Pagan, <code>bptest</code> (both forms)',LMb!==null?'BP = '+LMb.toFixed(3)+', df = '+dfb:'—',pb)}
+ ${row('Equal variances','Breusch–Pagan, <code>bptest</code> (both forms)',LMb!==null?'BP = '+LMb.toFixed(3)+', df = '+dfb:degen?'not testable':'—',pb)}
  ${row('Normality','Shapiro–Wilk, <code>shapiro.test</code>',Sw?'W = '+Sw.W.toFixed(4):'—',Sw?Sw.p:null)}
  ${row('Normality','Anderson–Darling, <code>ad.test</code>','A = '+ad.A.toFixed(4),ad.p)}
  ${row('Normality','Kolmogorov–Smirnov, <code>ks.test</code>','D = '+ks.D.toFixed(4),ks.p)}
@@ -318,8 +320,8 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const f5=x=>x===null||x===undefined||!isFinite(x)?'—':Math.abs(x)<1e-4&&x!==0?x.toExponential(2):Math.abs(x)<1?x.toFixed(5):Math.abs(x)>=1e6?x.toExponential(3):x.toFixed(4);
 const pcard=(n,t,b)=>`<div class="card"><h2><span>${n}</span>${t}</h2>${b}</div>`;
 const COLS=['#147d92','#d97706','#6b5ca5','#b42318','#157347','#555','#c026d3','#0891b2'];
-const ROLE={resp:'Response',fac:'Factor',blk:'Block',ord:'Run order',ign:'Ignore'};
-let S={raw:null,file:'',cols:[],roles:{},stmt:'',alpha:.05,tr:'none',model:'auto',tt:'t',ph:null,pm:'tukey',term:0,mu0:0,hints:[]};
+const ROLE={resp:'Response',fac:'Factor',blk:'Block',wp:'Plot ID (error unit)',ord:'Run order',ign:'Ignore'};
+let S={raw:null,file:'',cols:[],roles:{},stmt:'',alpha:.05,tr:'none',model:'auto',tt:'t',ph:null,pm:'tukey',term:0,mu0:0,hints:[],ph2:null,layout:'auto',nest:'auto',wp:null,idNote:[]};
 /* ---------- CSV ---------- */
 function parseCSV(t){t=t.replace(/^\uFEFF/,'');let lines=t.split(/\r?\n/).filter(l=>l.trim()!=='');const first=lines[0]||'';
  /* whitespace-separated text (e.g. an R data-frame printout): split on runs of spaces; drop an R row-number column */
@@ -335,7 +337,7 @@ function parseCSV(t){t=t.replace(/^\uFEFF/,'');let lines=t.split(/\r?\n/).filter
 const isMiss=v=>v===undefined||/^\s*(|na|n\/a|nan|null|\.)\s*$/i.test(v);
 function loadCSV(text,name){const rows=parseCSV(text);if(rows.length<2){alert('The file needs a header row and at least one data row.');return}
  const hd=rows[0].map((h,i)=>h.trim()||'Column'+(i+1)),data=rows.slice(1).map(r=>hd.map((_,i)=>(r[i]===undefined?'':r[i]).trim()));
- S.raw={hd,data};S.file=name;S.cols=hd.map((h,j)=>{const v=data.map(r=>r[j]),nm=v.filter(x=>!isMiss(x)),isnum=nm.length>0&&nm.every(x=>isFinite(+x.replace(/,/g,''))&&x!==''),u=[...new Set(nm)];
+ S.raw={hd,data};S.file=name;S.layout='auto';S.nest='auto';S.wp=null;S.ph2=null;S.cols=hd.map((h,j)=>{const v=data.map(r=>r[j]),nm=v.filter(x=>!isMiss(x)),isnum=nm.length>0&&nm.every(x=>isFinite(+x.replace(/,/g,''))&&x!==''),u=[...new Set(nm)];
   const lv=isnum?u.sort((a,b)=>+a-+b):u;return{name:h,j,num:isnum,uniq:u.length,miss:v.length-nm.length,levels:lv}});
  detect();S.ph=null;S.term=0;go()}
 /* ---------- statement hints and role detection ---------- */
@@ -347,6 +349,7 @@ function readStmt(){const t=S.stmt,h=[];S.hintsObj={};
  if(/paired|before and after|matched pairs|same (?:subjects|units|patients)/i.test(t)){S.hintsObj.paired=1;h.push('paired data')}
  if(/log[- ]?transform|natural log|logarithm/i.test(t)){S.hintsObj.tr='log';h.push('log transformation')}else if(/square[- ]root transform/i.test(t)){S.hintsObj.tr='sqrt';h.push('square-root transformation')}
  if(/latin square/i.test(t)){S.hintsObj.latin=1;h.push('Latin square design')}
+ if(/split[- ]?plot|whole[- ]?plot|main[- ]?plot|sub[- ]?plot/i.test(t)){S.hintsObj.split=1;h.push('split-plot design mentioned')}
  if(/\bblock(?:s|ed|ing)?\b/i.test(t)){S.hintsObj.block=1;h.push('blocking mentioned')}
  if(/unreplicated|one observation (?:at|per|in) each|single replicate/i.test(t)){h.push('unreplicated experiment')}
  S.hints=h}
@@ -365,33 +368,67 @@ function detect(){readStmt();const t=S.stmt.toLowerCase(),C=S.cols;if(!C.length)
   else if(c.uniq<2)r='ign';else if(c.num&&c.uniq>10)r='ign';else if(c.uniq>S.raw.data.length*0.6&&c.uniq>6)r='ign';
   else if(isBlockName(c.name)||new RegExp('block(?:ed|ing|s)?\\s*(?:by|on|factor|variable|is|=|:)?\\s*(?:the )?\\b'+c.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(t)||new RegExp('\\b'+c.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b\\s*(?:is|are|as|acts as)\\s*(?:a |the )?(?:block|blocking)').test(t))r='blk';else r='fac';
   S.roles[c.j]=r});
+ /* a text/ID column that is just a combination of other columns (e.g. 2017_R1_CK = Year + Replicate + Irrigation) is not a factor:
+    it would be confounded with them. Treat it as the plot (error-unit) identifier. */
+ S.idNote=[];
+ {const oth=C.filter(c=>S.roles[c.j]==='fac'||S.roles[c.j]==='blk');
+  oth.filter(c=>S.roles[c.j]==='fac'&&c.uniq>=4).forEach(c=>{
+   const rest=oth.filter(o=>o!==c&&(S.roles[o.j]==='fac'||S.roles[o.j]==='blk'));let hit=null;
+   for(let sz=2;sz<=Math.min(4,rest.length)&&!hit;sz++){
+    const rec=(st,cur)=>{if(hit)return;
+     if(cur.length===sz){const mp={},rv={};let ok=true;
+      for(const r of S.raw.data){const k=cur.map(o=>r[o.j]).join('\u0001'),v=r[c.j];
+       if(mp[k]===undefined)mp[k]=v;else if(mp[k]!==v){ok=false;break}
+       if(rv[v]===undefined)rv[v]=k;else if(rv[v]!==k){ok=false;break}}
+      if(ok)hit=cur.slice();return}
+     for(let i=st;i<rest.length;i++){cur.push(rest[i]);rec(i+1,cur);cur.pop()}};
+    rec(0,[])}
+   if(hit){const hasBlk=hit.some(o=>S.roles[o.j]==='blk'),idName=/(plot|unit|id|code|label|pot|tray)/i.test(c.name),role=(hasBlk||idName)?'wp':'ign',nm=hit.map(o=>o.name).join(' × ');
+    S.roles[c.j]=role;S.idNote.push({j:c.j,role,text:`“${c.name}” only repeats the combination ${nm}, so it is not a treatment factor (it would be confounded with those columns). `+(role==='wp'?'It is used as the plot ID that defines the experimental units (whole plots).':'It was set to Ignore.')})}})}
  if(S.hintsObj.alpha)S.alpha=S.hintsObj.alpha;if(S.hintsObj.mu0!==undefined)S.mu0=S.hintsObj.mu0;if(S.hintsObj.tr)S.tr=S.hintsObj.tr}
 /* ---------- build analysis data ---------- */
 function buildData(){const C=S.cols,R=S.roles,ri=C.findIndex(c=>R[c.j]==='resp');if(ri<0||!C[ri].num)return{err:'Choose one numeric column as the Response.'};
- const fi=C.filter(c=>R[c.j]==='fac'),bi=C.filter(c=>R[c.j]==='blk'),oi=C.find(c=>R[c.j]==='ord'),notes=[];
- let rows=S.raw.data.map((r,k)=>({k,y:isMiss(r[ri])?NaN:+r[ri].replace(/,/g,''),f:fi.map(c=>r[c.j]),b:bi.map(c=>r[c.j]),o:oi?+r[oi.j]:k}));
- const n0=rows.length;rows=rows.filter(r=>isFinite(r.y)&&r.f.every(v=>!isMiss(v))&&r.b.every(v=>!isMiss(v)));if(rows.length<n0)notes.push((n0-rows.length)+' row(s) with missing values were removed.');
+ const fi=C.filter(c=>R[c.j]==='fac'),bi=C.filter(c=>R[c.j]==='blk'),oi=C.find(c=>R[c.j]==='ord'),wi=C.find(c=>R[c.j]==='wp'),notes=[];
+ let rows=S.raw.data.map((r,k)=>({k,y:isMiss(r[ri])?NaN:+r[ri].replace(/,/g,''),f:fi.map(c=>r[c.j]),b:bi.map(c=>r[c.j]),u:wi?r[wi.j]:null,o:oi?+r[oi.j]:k}));
+ const n0=rows.length;rows=rows.filter(r=>isFinite(r.y)&&r.f.every(v=>!isMiss(v))&&r.b.every(v=>!isMiss(v))&&(!wi||!isMiss(r.u)));if(rows.length<n0)notes.push((n0-rows.length)+' row(s) with missing values were removed.');
  if(oi)rows.sort((a,b)=>a.o-b.o);
  const tf=S.tr==='log'?Math.log:S.tr==='sqrt'?Math.sqrt:x=>x;rows.forEach(r=>r.y=tf(r.y));if(rows.some(r=>!isFinite(r.y)))return{err:'The '+S.tr+' transformation needs positive values; set the transformation back to “none”.'};
  let fac=fi.map(c=>c.name),lvs=fi.map((c,i)=>{const u=[...new Set(rows.map(r=>r.f[i]))];return c.num&&u.every(x=>isFinite(+x))?u.sort((a,b)=>+a-+b):u});
  const keep=lvs.map(l=>l.length>1);keep.forEach((k,i)=>{if(!k)notes.push(`Factor “${fac[i]}” has only one level in the usable rows and was left out.`)});
  const bn=bi.map(c=>c.name),bl=bi.map((c,i)=>[...new Set(rows.map(r=>r.b[i]))]);
- return{rows,resp:C[ri].name,fac:fac.filter((_,i)=>keep[i]),lv:lvs.filter((_,i)=>keep[i]),fidx:fi.map((_,i)=>i).filter(i=>keep[i]),bn,bl,notes,ordered:!!oi}}
+ const fidx=fi.map((_,i)=>i).filter(i=>keep[i]),fn=fac.filter((_,i)=>keep[i]);
+ /* replicates that are numbered again inside each year / location / season are different blocks: nest them in that factor */
+ let nest=null;
+ if(bi.length&&fn.length){const envRe=/^(years?|yr|seasons?|locations?|locs?|sites?|env(ironment)?s?|trials?|experiments?|fields?)$/i;let nj=-1;
+  if(S.nest==='auto'){nj=fn.findIndex(n=>envRe.test(n.trim()));
+   if(nj>=0){const fx=fidx[nj];if(!bl.every((lv,b)=>lv.every(v=>new Set(rows.filter(r=>r.b[b]===v).map(r=>r.f[fx])).size>1)))nj=-1}}
+  else if(S.nest!=='none')nj=fn.indexOf(S.nest);
+  if(nj>=0)nest={j:nj,name:fn[nj]}}
+ if(nest)notes.push(`Blocks (${bn.join(', ')}) are nested within ${nest.name}: the same block number in a different ${nest.name} is a different block. Change this with “Blocks nested in” below.`);
+ S.idNote.forEach(n=>{if(R[n.j]===n.role)notes.push(n.text)});
+ return{rows,resp:C[ri].name,fac:fn,lv:lvs.filter((_,i)=>keep[i]),fidx,bn,bl,notes,ordered:!!oi,nest,uid:!!wi,uname:wi?wi.name:''}}
 /* ---------- model ---------- */
+function prep(D){const {rows,fac,lv,fidx,bl}=D,y=rows.map(r=>r.y),L=lv.map(a=>a.length),
+ ix=rows.map(r=>fidx.map((fi,j)=>lv[j].indexOf(r.f[fi]))),bx=rows.map(r=>r.b.map((v,b)=>bl[b].indexOf(v)));
+ const one=y.map(()=>1),code=(l,Lj)=>[...Array(Lj-1)].map((_,k)=>(l===k?1:0)-(l===Lj-1?1:0)),fcols=lv.map((_,j)=>[...Array(L[j]-1)].map((_,k)=>ix.map(a=>(a[j]===k?1:0)-(a[j]===L[j]-1?1:0))));
+ const nj=D.nest?D.nest.j:-1;
+ /* block columns; when blocks are nested in a factor, the block contrasts are coded inside each level of that factor (df = levels x (blocks-1)) */
+ const bcols=bl.map((a,b)=>{const out=[],nb=a.length;
+  if(nj<0){for(let k=0;k<nb-1;k++)out.push(bx.map(r=>(r[b]===k?1:0)-(r[b]===nb-1?1:0)));return out}
+  for(let g=0;g<L[nj];g++)for(let k=0;k<nb-1;k++)out.push(bx.map((r,i)=>ix[i][nj]===g?((r[b]===k?1:0)-(r[b]===nb-1?1:0)):0));return out});
+ const tcols=m=>{let cs=[one];fac.forEach((_,j)=>{if(m>>j&1){const nw=[];cs.forEach(a=>fcols[j].forEach(b=>nw.push(a.map((v,i)=>v*b[i]))));cs=nw}});return cs.slice(0)};
+ return{y,L,ix,bx,one,code,fcols,bcols,tcols}}
 function fitANOVA(D){const {rows,fac,lv,fidx,bn,bl}=D,nf=fac.length,N=rows.length,y=rows.map(r=>r.y);
  if(nf>4)return{err:'More than 4 factors are not supported; set some columns to Ignore.'};if(N<4)return{err:'Too few observations.'};
- const L=lv.map(a=>a.length),ix=rows.map(r=>fidx.map((fi,j)=>lv[j].indexOf(r.f[fi]))),bx=rows.map(r=>r.b.map((v,b)=>bl[b].indexOf(v)));
+ const P=prep(D),{L,ix,bx,one,code,fcols,bcols,tcols}=P;
  const cnt={};ix.forEach(a=>{const k=a.join('|');cnt[k]=(cnt[k]||0)+1});const cn=Object.values(cnt),ncells=L.reduce((a,b)=>a*b,1),minc=Math.min(...cn),maxc=Math.max(...cn),balanced=cn.length===ncells&&minc===maxc;
- const one=y.map(()=>1),code=(l,Lj)=>[...Array(Lj-1)].map((_,k)=>(l===k?1:0)-(l===Lj-1?1:0)),fcols=lv.map((_,j)=>[...Array(L[j]-1)].map((_,k)=>ix.map(a=>(a[j]===k?1:0)-(a[j]===L[j]-1?1:0))));
- const bcols=bl.map((a,b)=>[...Array(a.length-1)].map((_,k)=>bx.map(r=>(r[b]===k?1:0)-(r[b]===a.length-1?1:0))));
- const tcols=m=>{let cs=[one];fac.forEach((_,j)=>{if(m>>j&1){const nw=[];cs.forEach(a=>fcols[j].forEach(b=>nw.push(a.map((v,i)=>v*b[i]))));cs=nw}});return cs.slice(0)};
  const NM=1<<nf;let masks=[];for(let m=1;m<NM;m++)masks.push(m);masks.sort((a,b)=>pc(a)-pc(b)||a-b);
  const notes=[];if(S.model==='add')masks=masks.filter(m=>pc(m)===1);
  const bdf=bcols.reduce((s,c)=>s+c.length,0);
- const build=ms=>{const terms=ms.map(m=>({m,name:fac.filter((_,j)=>m>>j&1).join(' × '),ord:pc(m),cols:tcols(m)})),all=[one],idx=[];terms.forEach(t=>{t.at=all.length;all.push(...t.cols)});const bt=bcols.map((c,b)=>{const o={name:bn[b]+' (block)',blk:1,ord:0,cols:c,at:all.length};all.push(...c);return o});return{terms,bt,all}};
+ const build=ms=>{const terms=ms.map(m=>({m,name:fac.filter((_,j)=>m>>j&1).join(' × '),ord:pc(m),cols:tcols(m)})),all=[one],idx=[];terms.forEach(t=>{t.at=all.length;all.push(...t.cols)});const bt=bcols.map((c,b)=>{const o={name:D.nest?bn[b]+' ('+D.nest.name+')':bn[b]+' (block)',blk:1,ord:0,cols:c,at:all.length};all.push(...c);return o});return{terms,bt,all}};
  let ms=masks.slice(),B=build(ms),LM=lm(y,B.all);
  /* reduce until the model is estimable with at least 1 residual df */
- while(ms.length&&(!LM||N-LM.p<1)){const top=Math.max(...ms.map(pc));const drop=ms.filter(m=>pc(m)===top);if(top===1&&ms.length<=1)break;ms=ms.filter(m=>pc(m)!==top);if(maxc>1||!LM)notes.push((LM?'No residual df remain with all interactions, so':'The design matrix is singular (confounded or missing cells), so')+' the '+(top===1?'main':top+'-factor interaction')+' term(s) '+drop.map(m=>fac.filter((_,j)=>m>>j&1).join('×')).join(', ')+' were left out of the model.');B=build(ms);LM=lm(y,B.all)}
+ while(ms.length&&(!LM||N-LM.p<1)){const top=Math.max(...ms.map(pc));const drop=ms.filter(m=>pc(m)===top);if(top===1)return{err:LM?'No degrees of freedom are left for error even with main effects only: there are too few observations for these factors and blocks.':'The model is singular even with main effects only: some columns are confounded. A common cause is an ID column that just repeats a combination of other columns (for example Year + Replicate + Treatment). Set such a column to “Plot ID (error unit)” or “Ignore” in step 1.'};ms=ms.filter(m=>pc(m)!==top);if(maxc>1||!LM)notes.push((LM?'No residual df remain with all interactions, so':'The design matrix is singular (confounded or missing cells), so')+' the '+(top===1?'main':top+'-factor interaction')+' term(s) '+drop.map(m=>fac.filter((_,j)=>m>>j&1).join('×')).join(', ')+' were left out of the model.');B=build(ms);LM=lm(y,B.all)}
  if(!LM||N-LM.p<1)return{err:'The model cannot be fitted: too few observations for the chosen factors and blocks, or the design is singular.'};
  const dfE=N-LM.p,rss=LM.rss,mse=rss/dfE,sst=y.reduce((s,v)=>s+(v-mean(y))**2,0);
  const tests=[...B.terms,...B.bt].map(t=>{const idxs=new Set(t.cols.map((_,i)=>t.at+i)),rest=B.all.filter((_,i)=>!idxs.has(i)),R0=lm(y,rest),ss=R0?R0.rss-rss:NaN;return{name:t.name,m:t.m,ord:t.ord,blk:t.blk,ss,df:t.cols.length,ms:ss/t.cols.length}});
@@ -401,29 +438,100 @@ function fitANOVA(D){const {rows,fac,lv,fidx,bn,bl}=D,nf=fac.length,N=rows.lengt
   const yy=y.reduce((s,v)=>s+v,0);let sp=0;for(let i=0;i<a;i++)for(let j=0;j<b;j++)sp+=Y[i+'|'+j]*Ti[i]*Tj[j];const SA=tests[0].ss,SB=tests[1].ss;
   if(SA>0&&SB>0&&dfE>1){const ssn=(sp-yy*(SA+SB+yy*yy/(a*b)))**2/(a*b*SA*SB),rs=rss-ssn,rd=dfE-1,F=ssn/(rs/rd);nonadd={ss:ssn,rs,rd,F,p:fpv(F,1,rd)}}}
  const res=y.map((v,k)=>v-LM.fit[k]);
- return{y,N,nf,fac,lv,L,ix,bx,bn,bl,B,tests,LM,rss,dfE,mse,sst,res,fit:LM.fit,nonadd,balanced,minc,maxc,notes,ms,code,fidx,rows,tcolsOf:tcols}}
+ return{y,N,nf,fac,lv,L,ix,bx,bn,bl,bcn:bcols.map(c=>c.length),B,tests,LM,rss,dfE,mse,sst,res,fit:LM.fit,nonadd,balanced,minc,maxc,notes,ms,code,fidx,rows,tcolsOf:tcols}}
 /* design-row averaging for least-squares means and contrasts */
-function xrow(M,lvIdx){const r=[1];M.B.terms.forEach(t=>{let cur=[1];M.fac.forEach((_,j)=>{if(t.m>>j&1){const c=M.code(lvIdx[j],M.L[j]),nw=[];cur.forEach(a=>c.forEach(b=>nw.push(a*b)));cur=nw}});r.push(...cur)});M.bl.forEach(a=>{for(let k=0;k<a.length-1;k++)r.push(0)});return r}
+function xrow(M,lvIdx){const r=[1];M.B.terms.forEach(t=>{let cur=[1];M.fac.forEach((_,j)=>{if(t.m>>j&1){const c=M.code(lvIdx[j],M.L[j]),nw=[];cur.forEach(a=>c.forEach(b=>nw.push(a*b)));cur=nw}});r.push(...cur)});M.bcn.forEach(n=>{for(let k=0;k<n;k++)r.push(0)});return r}
 function lsRow(M,fix){const free=M.fac.map((_,j)=>j).filter(j=>!(j in fix));let acc=null,cnt=0;const rec=(k,cur)=>{if(k===free.length){const r=xrow(M,cur);acc=acc?acc.map((v,i)=>v+r[i]):r;cnt++;return}for(let l=0;l<M.L[free[k]];l++){cur[free[k]]=l;rec(k+1,cur)}};const base=[];Object.keys(fix).forEach(j=>base[j]=fix[j]);rec(0,base.slice());return acc.map(v=>v/cnt)}
 function contrastStat(M,ra,rb){const c=ra.map((v,i)=>v-rb[i]),d=c.reduce((s,v,i)=>s+v*M.LM.b[i],0);let q=0;for(let i=0;i<c.length;i++)for(let j=0;j<c.length;j++)q+=c[i]*M.LM.C[i][j]*c[j];return{d,se:Math.sqrt(Math.max(q,0)*M.mse)}}
+/* ---------- split-plot (two error terms), also combined over years/locations ---------- */
+function splitSetup(D){const nf=D.fac.length;if(S.layout==='fact'||nf<2)return null;
+ const rows=D.rows,fi=D.fidx;let sel=null,uk;
+ if(S.layout==='split'&&S.wp&&S.wp.length)sel=S.wp.map(n=>D.fac.indexOf(n)).filter(j=>j>=0);
+ if(D.uid)uk=rows.map(r=>r.u);
+ else if(sel&&sel.length){if(!D.bn.length)return{err:'A split-plot without a plot-ID column needs a block (replicate) column. Set the replicate column to “Block”, or add a plot-ID column.'};
+  uk=rows.map(r=>[...r.b,...(D.nest?[r.f[fi[D.nest.j]]]:[]),...sel.map(j=>r.f[fi[j]])].join('\u0001'))}
+ else return null;
+ const first={};rows.forEach((r,i)=>{if(!(uk[i] in first))first[uk[i]]=i});
+ let W=0;for(let j=0;j<nf;j++)if(rows.every((r,i)=>r.f[fi[j]]===rows[first[uk[i]]].f[fi[j]]))W|=1<<j;
+ if(!D.uid&&sel){const m=sel.reduce((a,j)=>a|1<<j,0);W=m}
+ const all=(1<<nf)-1;if(W===0||W===all)return null;
+ if(D.nest&&!(W>>D.nest.j&1))return{err:`${D.nest.name} changes inside a plot, so blocks cannot be nested in it. Set “Blocks nested in” to None.`};
+ return{W,uk}}
+function fitSplit(D){const sp=splitSetup(D);if(!sp||sp.err)return sp;
+ const P=prep(D),{y,L,ix,bx,one,tcols,bcols}=P,N=y.length,nf=D.fac.length,fac=D.fac,NM=1<<nf,notes=[];
+ const um=new Map();sp.uk.forEach(k=>{if(!um.has(k))um.set(k,um.size)});const nu=um.size,ui=sp.uk.map(k=>um.get(k)),mu=new Array(nu).fill(0);ui.forEach(u=>mu[u]++);
+ const first=new Array(nu);ui.forEach((u,i)=>{if(first[u]===undefined)first[u]=i});
+ const sk=ix.map(a=>a.filter((_,j)=>!(sp.W>>j&1)).join('.')),sg=Array.from({length:nu},()=>[]);ui.forEach((u,i)=>sg[u].push(sk[i]));
+ const sigs=sg.map(a=>a.sort().join('|')),sc={};sigs.forEach(g=>{sc[g]=(sc[g]||0)+1});const refSig=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0],names=[...um.keys()],badU=names.filter((_,u)=>sigs[u]!==refSig);
+ if(badU.length)return{err:`The split-plot analysis needs complete whole plots (every subplot treatment present in every whole plot). ${badU.length} whole plot(s) are incomplete, for example: ${badU.slice(0,4).map(k=>k.split('\u0001').join(' / ')).join('; ')}. A missing subplot would mix the subplot effect into the whole-plot mean and give misleading F tests. Fill in or remove those plots, or switch the layout to “Factorial”.`};
+ const m=N/nu;
+ const ybar=new Array(nu).fill(0);ui.forEach((u,i)=>{ybar[u]+=y[i]/mu[u]});
+ const tn=t=>fac.filter((_,j)=>t>>j&1).join(' × '),srt=a=>a.sort((a,b)=>pc(a)-pc(b)||a-b);
+ const wT=[],sT=[];for(let t=1;t<NM;t++)((t&~sp.W)===0?wT:sT).push(t);srt(wT);srt(sT);
+ const U=cs=>cs.map(c=>first.map(i=>c[i])),oneU=new Array(nu).fill(1);
+ /* whole-plot stratum: model for the whole-plot means */
+ let aT=wT.map(t=>({name:tn(t),m:t,ord:pc(t),blk:0,cols:U(tcols(t))}));
+ const bnm=D.bn.map(n=>D.nest?n+' ('+D.nest.name+')':n+' (block)'),bT=bcols.map((c,b)=>({name:bnm[b],m:0,ord:0,blk:1,cols:U(c)})).filter(t=>t.cols.length);
+ const nm=D.nest?aT.findIndex(t=>t.m===1<<D.nest.j):-1;
+ if(nm>=0)aT.splice(nm+1,0,...bT);else aT=[...aT,...bT];
+ const Acols=[oneU,...aT.flatMap(t=>t.cols)],LA=lm(ybar,Acols);
+ if(!LA)return{err:'The whole-plot model is singular: whole-plot factors and blocks are confounded. Check the design layout and block settings.'};
+ const dfA=nu-LA.p,ssA=LA.rss*m,msA=dfA>=1?ssA/dfA:NaN;
+ aT.forEach(t=>{const R0=lm(ybar,[oneU,...aT.filter(x=>x!==t).flatMap(x=>x.cols)]);t.df=t.cols.length;t.ss=R0?(R0.rss-LA.rss)*m:NaN;t.ms=t.ss/t.df;t.str='A'});
+ const blkT=aT.find(t=>t.blk);
+ aT.forEach(t=>{let e={ms:msA,df:dfA,name:'Error A'};if(D.nest&&!t.blk&&t.m===1<<D.nest.j&&blkT&&blkT.df>=1)e={ms:blkT.ms,df:blkT.df,name:blkT.name};t.edf=e.df;t.emse=e.ms;t.err=e.name});
+ /* subplot stratum: whole-plot (unit) effects removed, then subplot terms */
+ const dcols=[];for(let k=0;k<nu-1;k++)dcols.push(ui.map(u=>(u===k?1:0)-(u===nu-1?1:0)));
+ const sTt=sT.map(t=>({name:tn(t),m:t,ord:pc(t),blk:0,cols:tcols(t),str:'B'})),Bcols=[one,...dcols,...sTt.flatMap(t=>t.cols)],LB=lm(y,Bcols);
+ if(!LB)return{err:'The subplot model is singular: some subplot terms are confounded with whole plots. Check the plot ID and factor roles.'};
+ const dfB=N-LB.p;if(dfB<1)return{err:'No degrees of freedom are left for the subplot error (Error B): the data have no replication at the subplot level.'};
+ const mseB=LB.rss/dfB;
+ sTt.forEach(t=>{const R0=lm(y,[one,...dcols,...sTt.filter(x=>x!==t).flatMap(x=>x.cols)]);t.df=t.cols.length;t.ss=R0?R0.rss-LB.rss:NaN;t.ms=t.ss/t.df;t.edf=dfB;t.emse=mseB;t.err='Error B'});
+ if(!(dfA>=1))notes.push('There is no replication of whole plots, so whole-plot terms cannot be tested (no Error A).');
+ const tests=[...aT,...sTt];tests.forEach(t=>{t.F=t.ms/t.emse;t.p=t.edf>=1&&isFinite(t.F)?fpv(t.F,t.df,t.edf):NaN});
+ const cnt={};ix.forEach(a=>{const k=a.join('|');cnt[k]=(cnt[k]||0)+1});const cn=Object.values(cnt),minc=Math.min(...cn),maxc=Math.max(...cn),balanced=cn.length===L.reduce((a,b)=>a*b,1)&&minc===maxc&&mu.every(v=>v===mu[0]);
+ if(!balanced)notes.push('Unbalanced design: whole-plot sums of squares use the whole-plot means (approximate).');
+ const res=y.map((v,k)=>v-LB.fit[k]),sst=y.reduce((s,v)=>s+(v-mean(y))**2,0);
+ return{split:true,W:sp.W,uname:D.uname,y,N,nf,fac,lv:D.lv,L,ix,bx,bn:D.bn,bl:D.bl,nest:D.nest,tests,LM:LB,rss:LB.rss,dfE:dfB,mse:mseB,sst,res,fit:LB.fit,nonadd:null,balanced,minc,maxc,notes,ms:[...wT,...sT],
+  errA:{ss:ssA,df:dfA,ms:msA},blkT,units:{ui,mu,nu}}}
+/* means and contrasts for split-plot data: variance uses Error A for the whole-plot part and Error B for the subplot part (Satterthwaite df) */
+function spW(M,fix){const ks=Object.keys(fix),hit=a=>ks.every(j=>a[j]===fix[j]),w=new Array(M.N).fill(0);let n=0,s=0;M.ix.forEach(a=>{if(hit(a))n++});M.ix.forEach((a,i)=>{if(hit(a)){w[i]=1/n;s+=M.y[i]/n}});return{w,n,mean:s}}
+function spCon(M,A,B,jj){const w=A.w.map((v,i)=>v-B.w[i]),{ui,mu,nu}=M.units,Wu=new Array(nu).fill(0);let s2=0,d=0;w.forEach((v,i)=>{Wu[ui[i]]+=v;s2+=v*v;d+=v*M.y[i]});
+ let cA=0;Wu.forEach((v,u)=>{cA+=v*v/mu[u]});const cB=Math.max(s2-cA,0),ea=(M.nest&&jj===M.nest.j&&M.blkT&&M.blkT.df>=1)?{ms:M.blkT.ms,df:M.blkT.df}:M.errA;
+ const vA=cA*ea.ms,vB=cB*M.mse,V=(cA>1e-12?vA:0)+vB;let df;
+ if(!(cA>1e-12))df=M.dfE;else if(!isFinite(vA))df=NaN;else if(vB<1e-12*V)df=ea.df;else df=V*V/(vA*vA/ea.df+vB*vB/M.dfE);
+ return{d,se:Math.sqrt(V),df}}
+function spTable(tests,M,rss,dfE,mse){const row=t=>`<tr><td style="text-align:left">${esc(t.name)}</td><td>${f5(t.ss)}</td><td>${t.df}</td><td>${f5(t.ms)}</td><td>${f5(t.F)}</td><td style="white-space:nowrap">${isFinite(t.p)?fp(t.p):'—'}</td><td style="text-align:left" class="note">${esc(t.err)}</td></tr>`,
+ er=(l,ss,df,ms)=>`<tr><td style="text-align:left"><i>${l}</i></td><td>${f5(ss)}</td><td>${df}</td><td>${f5(ms)}</td><td></td><td></td><td></td></tr>`,
+ hd=l=>`<tr><td colspan="7" style="text-align:left;background:#eef7fa"><b>${l}</b></td></tr>`;
+ return[hd('Whole-plot stratum'),...tests.filter(t=>t.str==='A').map(row),er('Error A (whole-plot error)',M.errA.ss,M.errA.df,M.errA.ms),hd('Subplot stratum'),...tests.filter(t=>t.str==='B').map(row),er('Error B (subplot error)',rss,dfE,mse),
+  `<tr><td style="text-align:left">Total</td><td>${f5(M.sst)}</td><td>${M.N-1}</td><td></td><td></td><td></td><td></td></tr>`].join('')}
+function layoutUI(D,M){if(D.fac.length<2&&!D.bn.length)return'';const sp=!!M.split,lay=S.layout;let h='';
+ if(D.fac.length>=2){h+=`<br>Design layout: <select id="lay"><option value="auto"${lay==='auto'?' selected':''}>Automatic${D.uid?' (plot ID found → split-plot)':''}</option><option value="fact"${lay==='fact'?' selected':''}>Factorial (ignore plot structure)</option><option value="split"${lay==='split'?' selected':''}>Split-plot (choose whole-plot factors)</option></select>`;
+  const wpn=sp?D.fac.filter((_,j)=>M.W>>j&1):(S.wp||[]);
+  if(sp||lay==='split')h+=` whole-plot factors: ${D.fac.map(f=>`<label style="margin-right:8px"><input type="checkbox" data-wp="${esc(f)}"${wpn.includes(f)?' checked':''}${D.uid?' disabled':''}> ${esc(f)}</label>`).join('')}${D.uid?'<span class="note">(set by the plot ID)</span>':''}`;
+  if(!D.uid&&lay==='auto'&&!sp&&!(S.hintsObj&&S.hintsObj.split))h+=`<br><span class="note">If one factor was applied to larger plots that were then split for another factor (split-plot), choose “Split-plot” and tick the whole-plot factor(s).</span>`;
+  if(S.hintsObj&&S.hintsObj.split&&lay==='auto'&&!sp)h+=`<br><span class="note">Your statement mentions a split-plot design: choose “Split-plot” and tick the whole-plot factor(s).</span>`}
+ if(D.bn.length)h+=`<br>Blocks nested in: <select id="nst"><option value="auto"${S.nest==='auto'?' selected':''}>Automatic${D.nest?' ('+esc(D.nest.name)+')':''}</option><option value="none"${S.nest==='none'?' selected':''}>None (same blocks in every level)</option>${D.fac.map(f=>`<option value="${esc(f)}"${S.nest===f?' selected':''}>${esc(f)}</option>`).join('')}</select>`;
+ return h}
 /* ---------- shared pieces ---------- */
 const alphaCard=(n,al)=>`<div class="card"><h2><span>${n}</span>Sensitivity (significance level α)</h2><input type="range" id="al" min="0.01" max="0.10" step="0.01" value="${al}" style="width:260px"> <b class="m">α = ${al.toFixed(2)}</b><p class="note">Changing α recomputes the analysis below.</p></div>`;
-function checksHTML(n,res,fit,LM,groups,gnote,al,ordered){const Sw=sw(res),okB=groups&&groups.length>1&&groups.every(g=>g.length>1),e2=okB?groups.map(g=>g.map(i=>res[i]**2)):null,A2=okB?anova(e2):null,LMb=A2?res.length*A2.ssb/(A2.ssb+A2.ssw):null,pb=LMb!==null?1-jStat.chisquare.cdf(LMb,groups.length-1):null,D=res.length<=600?dwM(res,LM):null;
- const nO=Sw?Sw.p>=al:true,vO=pb===null?true:pb>=al,iO=D?D.p>=al:true,bad=[!nO&&'normality',!vO&&'equal variance',!iO&&'independence'].filter(Boolean);
+function checksHTML(n,res,fit,LM,groups,gnote,al,ordered,spl){const Sw=sw(res),okB=groups&&groups.length>1&&groups.every(g=>g.length>1),e2=okB?groups.map(g=>g.map(i=>res[i]**2)):null,A2=okB?anova(e2):null,LMb=A2?res.length*A2.ssb/(A2.ssb+A2.ssw):null,degB=LMb!==null&&LMb>=res.length*(1-1e-9)&&!isEx(),pbB=LMb!==null&&!degB?1-jStat.chisquare.cdf(LMb,groups.length-1):null,lev=(spl&&okB)?(()=>{const A=anova(groups.map(g=>{const r=g.map(i=>res[i]),md=med(r);return r.map(v=>Math.abs(v-md))})),d2=Math.min(A.d2,spl),F=A.msb/(A.ssw/A.d2);return{F,d1:A.d1,d2,p:1-jStat.centralF.cdf(F,A.d1,d2)}})():null,pb=lev?lev.p:pbB,D=res.length<=600?dwM(res,LM):null;
+ const nO=Sw?Sw.p>=al:true,vO=pb===null?true:pb>=al,iO=D&&ordered?D.p>=al:true,bad=[!nO&&'normality',!vO&&'equal variance',!iO&&'independence'].filter(Boolean);
  return pcard(n,'Assumption checks',`<h4 style="margin:4px 0">Informal checks (plots)</h4><div class="g"><div id="p1"></div><div id="p2"></div></div><div id="p3"></div>
  <h4 style="margin:10px 0 4px">Formal tests</h4><table><tr><th>Assumption</th><th>Test</th><th>Statistic</th><th>p-value</th><th>Conclusion at α</th></tr>
  <tr><td>Normality</td><td>Shapiro–Wilk (residuals)</td><td>${Sw?'W = '+Sw.W.toFixed(4):'—'}</td><td>${Sw?fp(Sw.p):'—'}</td><td>${Sw?`<span class="tag ${nO?'ok':'bad'}">${nO?'not rejected':'rejected'}</span>`:'not available'}</td></tr>
- <tr><td>Equal variances</td><td>Breusch–Pagan (studentized)${gnote?'<br><span class="note">'+gnote+'</span>':''}</td><td>${pb!==null?'LM = '+LMb.toFixed(3)+', df = '+(groups.length-1):'—'}</td><td>${pb!==null?fp(pb):'—'}</td><td>${pb!==null?`<span class="tag ${vO?'ok':'bad'}">${vO?'not rejected':'rejected'}</span>`:'not available'}</td></tr>
- <tr><td>Independence</td><td>Durbin–Watson</td><td>${D?'d = '+D.d.toFixed(3):'—'}</td><td>${D?fp(D.p):'—'}</td><td>${D?`<span class="tag ${iO?'ok':'bad'}">${iO?'not rejected':'rejected'}</span>`:'not available'}</td></tr></table>
+ <tr><td>Equal variances</td><td>${lev?'Levene (Brown–Forsythe)':'Breusch–Pagan (studentized)'}${gnote?'<br><span class="note">'+gnote+'</span>':''}${degB&&!lev?'<br><span class="note">Not testable: the squared residuals are fully explained by the groups (this happens with 2 replicates per cell), so the statistic equals the number of runs. Judge the spread from the residuals-vs-fitted plot.</span>':''}</td><td>${lev?'F = '+lev.F.toFixed(3)+', df = '+lev.d1+', '+lev.d2:pb!==null?'LM = '+LMb.toFixed(3)+', df = '+(groups.length-1):degB?'not testable':'—'}</td><td>${pb!==null?fp(pb):'—'}</td><td>${pb!==null?`<span class="tag ${vO?'ok':'bad'}">${vO?'not rejected':'rejected'}</span>`:'not available'}</td></tr>
+ <tr><td>Independence</td><td>Durbin–Watson</td><td>${D?'d = '+D.d.toFixed(3):'—'}</td><td>${D?fp(D.p):'—'}</td><td>${D?(ordered?`<span class="tag ${iO?'ok':'bad'}">${iO?'not rejected':'rejected'}</span>`:'<span class="tag">not used (no run order)</span>'):'not available'}</td></tr></table>
  <p>${bad.length?`<b>Possible violation:</b> ${bad.join(', ')}. Consider a transformation (log or square root, in the method card), a robust or nonparametric alternative, or check how the data were collected.`:'<b>No assumption is rejected</b> at this α, so the standard analysis is reasonable.'}</p>
- <p class="note">Durbin–Watson is only meaningful when rows are in the order the runs were performed${ordered?' (using your Run order column)':' (no Run order column was chosen, so file order is used)'}.</p>`)}
+ <p class="note">${ordered?'Durbin–Watson uses your Run order column.':'Durbin–Watson is shown for information only and is not used in the conclusion: no Run order column was chosen, and file order is usually sorted by treatment, which makes d misleading. Choose a Run order column in step 1 to test independence.'}</p>`)}
 function drawChecks(res,fit){draw('p1',[{x:fit,y:res,mode:'markers',marker:{color:'#147d92'}},{x:[Math.min(...fit),Math.max(...fit)],y:[0,0],mode:'lines',line:{color:'#d97706',dash:'dash'}}],lay('Residuals vs fitted','fitted value','residual'));
  const sr=[...res].sort((a,b)=>a-b),th=sr.map((_,i)=>qn((i+.5)/sr.length)),s2=sdv(res);
  draw('p2',[{x:th,y:sr,mode:'markers',marker:{color:'#147d92'}},{x:[th[0],th[th.length-1]],y:[th[0]*s2,th[th.length-1]*s2],mode:'lines',line:{color:'#d97706'}}],lay('Normal Q–Q plot of residuals','theoretical quantile','residual'));
  const l3=lay('Residuals vs run order','observation order','residual');l3.height=220;draw('p3',[{x:res.map((_,i)=>i+1),y:res,mode:'lines+markers',marker:{color:'#147d92'},line:{color:'#9fb7bf',width:1}},{x:[1,res.length],y:[0,0],mode:'lines',line:{color:'#d97706',dash:'dash'}}],l3)}
 const tag=(ok,a,b)=>`<span class="tag ${ok?'ok':'bad'}">${ok?a:b}</span>`;
 /* ---------- main render ---------- */
-function go(){const o=$('main');if(!S.raw){o.innerHTML=`<div class="card"><h2>Upload a CSV file to begin</h2><p>Use the panel on the left: choose a CSV file (first row = column names), type or paste the problem statement, or load one of the examples. The solver will show the data, choose a method, check the assumptions and run post hoc comparisons when needed.</p><p class="note">Supported methods: one-sample, two-sample and paired t tests; one-way ANOVA; randomized block and Latin-square designs; two-, three- and four-way factorial ANOVA (with or without blocks); two-level 2^k factorials (replicated or unreplicated) analysed with the course R scripts, as in Chapter 6; unreplicated factorials (Tukey one-df test). Tukey and Fisher LSD post hoc comparisons.</p></div>`;return}
+function go(){const o=$('main');if(!S.raw){o.innerHTML=`<div class="card"><h2>Upload a CSV file to begin</h2><p>Use the panel on the left: choose a CSV file (first row = column names), type or paste the problem statement, or load one of the examples. The solver will show the data, choose a method, check the assumptions and run post hoc comparisons when needed.</p><p class="note">Supported methods: one-sample, two-sample and paired t tests; one-way ANOVA; randomized block and Latin-square designs; two-, three- and four-way factorial ANOVA (with or without blocks); split-plot designs with separate whole-plot and subplot error terms (also combined over years or locations, with blocks nested in them); two-level 2^k factorials (replicated or unreplicated) analysed with the course R scripts, as in Chapter 6; unreplicated factorials (Tukey one-df test). Tukey and Fisher LSD post hoc comparisons.</p></div>`;return}
  const D=buildData(),al=S.alpha;let h=dataCard(D);
  if(D.err){o.innerHTML=h+`<div class="card"><b>${esc(D.err)}</b></div>`;wireData();return}
  const nf=D.fac.length,nb=D.bn.length,y=D.rows.map(r=>r.y);
@@ -432,14 +540,15 @@ function go(){const o=$('main');if(!S.raw){o.innerHTML=`<div class="card"><h2>Up
  const pairOK=()=>{if(!(levs2&&nb===1))return false;const cnt={};D.rows.forEach(r=>{const k=r.b[0]+'|'+r.f[D.fidx[0]];cnt[k]=(cnt[k]||0)+1});return D.bl[0].every(b=>D.lv[0].every(l=>cnt[b+'|'+l]===1))};
  if(nf===0&&nb===0)kind='t1';else if(levs2&&nb===0&&S.tt==='t')kind='t2';else if(pairOK()&&S.tt==='t')kind='tp';else kind='anova';
  if(nf===0&&nb>0){o.innerHTML=h+'<div class="card"><b>Only block columns were chosen but no factor. Mark the treatment column as Factor.</b></div>';wireData();return}
- const k2ok=nb===0&&nf>=2&&nf<=5&&D.lv.every(l=>l.length===2)&&K2.cells(D);if(kind==='anova'&&k2ok&&S.k2!=='anova')kind='k2';
+ const k2ok=nb===0&&!D.uid&&nf>=2&&nf<=5&&D.lv.every(l=>l.length===2)&&K2.cells(D);if(kind==='anova'&&k2ok&&S.k2!=='anova')kind='k2';
  /* two-level screening design (Plackett–Burman or resolution III fraction): not every combination run, at least 2 error df for the main-effects model */
- const scrOK=nb===0&&nf>=2&&nf<=15&&D.lv.every(l=>l.length===2)&&!K2.cells(D)&&D.rows.length>=nf+3;if(kind==='anova'&&scrOK&&(nf>4||S.k2!=='anova'))kind='k2s';
+ const scrOK=nb===0&&!D.uid&&nf>=2&&nf<=15&&D.lv.every(l=>l.length===2)&&!K2.cells(D)&&D.rows.length>=nf+3;if(kind==='anova'&&scrOK&&(nf>4||S.k2!=='anova'))kind='k2s';
  const k2sel=scrOK&&nf<=4?`<div class="card"><h2><span>⇄</span>Method for two-level factorials</h2><p>All ${nf} factors have two levels but not every treatment combination is present (${D.rows.length} of ${1<<nf} runs). Method: <select id="k2m"><option value="k2"${kind==='k2s'?' selected':''}>Two-level screening design — main-effects model (Chapter 6 scripts)</option><option value="anova"${kind!=='k2s'?' selected':''}>General factorial ANOVA (Chapter 5 method)</option></select></p></div>`:k2ok?`<div class="card"><h2><span>⇄</span>Method for two-level factorials</h2><p>All ${nf} factors have two levels and every treatment combination is present. Method: <select id="k2m"><option value="k2"${kind==='k2'?' selected':''}>Two-level factorial 2<sup>k</sup> — professor’s R scripts (Chapter 6)</option><option value="anova"${kind!=='k2'?' selected':''}>General factorial ANOVA (Chapter 5 method)</option></select></p></div>`:'';
  let K2R=null;
  if(kind==='k2'){K2R=K2.cardsFor(D,al,3);h+=k2sel+alphaCard(2,al)+K2R.h}
  else if(kind==='k2s'){K2R=K2.cardsFor(D,al,3,true);h+=k2sel+alphaCard(2,al)+K2R.h}
- else if(kind==='anova'){h+=k2sel;const M=fitANOVA(D);if(M.err){o.innerHTML=h+`<div class="card"><b>${esc(M.err)}</b></div>`;wireData();return}h+=anovaCards(D,M,al)}
+ else if(kind==='anova'){h+=k2sel;const SP=fitSplit(D);if(SP&&SP.err){o.innerHTML=h+`<div class="card"><b>${esc(SP.err)}</b><p>${layoutUI(D,{})}</p></div>`;wireData();wireAl();return}
+  const M=SP||fitANOVA(D);if(M.err){o.innerHTML=h+`<div class="card"><b>${esc(M.err)}</b>${D.fac.length>=2?'<p>'+layoutUI(D,{})+'</p>':''}</div>`;wireData();wireAl();return}h+=anovaCards(D,M,al)}
  else h+=tCards(D,kind,al);
  o.innerHTML=h;wireData();wireAl();if(K2R){K2.wire(go);setTimeout(()=>K2.drawAll(K2R.A),0)}}
 function dataCard(D){const R=S.raw,C=S.cols,N=R.data.length;
@@ -449,7 +558,7 @@ function dataCard(D){const R=S.raw,C=S.cols,N=R.data.length;
   const cnt={};D.rows.forEach(r=>{const k=D.fidx.map(i=>r.f[i]).join(' / ');cnt[k]=(cnt[k]||0)+1});const cv=Object.values(cnt),ncell=D.lv.reduce((a,l)=>a*l.length,1);
   const bal=nf===0?'':cv.length===ncell&&Math.min(...cv)===Math.max(...cv)?`balanced: ${cv[0]} observation${cv[0]>1?'s':''} per treatment combination`:'<b>unbalanced or incomplete</b> (cells have unequal counts or are empty); Type III sums of squares are used';
   info=`<h4 style="margin:12px 0 4px">Data information</h4><div class="tw"><table><tr><th style="text-align:left">Response</th><th>n</th><th>Mean</th><th>SD</th><th>Min</th><th>Median</th><th>Max</th></tr><tr><td style="text-align:left">${esc(D.resp)}${S.tr!=='none'?' ('+S.tr+' scale)':''}</td><td>${y.length}</td><td>${f5(mean(y))}</td><td>${f5(sd)}</td><td>${f5(Math.min(...y))}</td><td>${f5(med(y))}</td><td>${f5(Math.max(...y))}</td></tr></table></div>
-  <p>${D.fac.length?'Factors: '+D.fac.map((f,i)=>`<b>${esc(f)}</b> (${D.lv[i].length} levels: ${esc(D.lv[i].slice(0,8).join(', '))}${D.lv[i].length>8?'…':''})`).join(' × ')+'. ':'No factor chosen. '}${D.bn.length?'Blocks: '+D.bn.map((b,i)=>`<b>${esc(b)}</b> (${D.bl[i].length} levels)`).join(', ')+'. ':''}${bal?'Design is '+bal+'.':''}</p>${D.notes.map(n=>`<p class="note">⚠ ${esc(n)}</p>`).join('')}<div class="g"><div id="d1"></div><div id="d2"></div></div>${D.fac.length?`<h4 style="margin:12px 0 4px">Box plot of ${esc(D.resp)} for each factor</h4><div class="g">${D.fac.map((_,i)=>`<div id="bx${i}"></div>`).join('')}</div>`:''}${D.fac.length>1?`<h4 style="margin:12px 0 4px">Interaction plots (cell means for each pair of factors)</h4><div class="g">${pairs(D.fac.length).map(([a,b])=>`<div id="ip${a}_${b}"></div>`).join('')}</div><p class="note">Roughly parallel lines suggest no interaction; lines that cross or fan out suggest the effect of one factor depends on the other. With three or more factors, each plot averages over the remaining factors.</p>`:''}`}
+  <p>${D.fac.length?'Factors: '+D.fac.map((f,i)=>`<b>${esc(f)}</b> (${D.lv[i].length} levels: ${esc(D.lv[i].slice(0,8).join(', '))}${D.lv[i].length>8?'…':''})`).join(' × ')+'. ':'No factor chosen. '}${D.bn.length?'Blocks: '+D.bn.map((b,i)=>`<b>${esc(b)}</b> (${D.bl[i].length} levels)`).join(', ')+'. ':''}${D.uid?'Plot ID: <b>'+esc(D.uname)+'</b> (identifies the experimental units; not a factor). ':''}${bal?'Design is '+bal+'.':''}</p>${D.notes.map(n=>`<p class="note">⚠ ${esc(n)}</p>`).join('')}<div class="g"><div id="d1"></div><div id="d2"></div></div>${D.fac.length?`<h4 style="margin:12px 0 4px">Box plot of ${esc(D.resp)} for each factor</h4><div class="g">${D.fac.map((_,i)=>`<div id="bx${i}"></div>`).join('')}</div>`:''}${D.fac.length>1?`<h4 style="margin:12px 0 4px">Interaction plots (cell means for each pair of factors)</h4><div class="g">${pairs(D.fac.length).map(([a,b])=>`<div id="ip${a}_${b}"></div>`).join('')}</div><p class="note">Roughly parallel lines suggest no interaction; lines that cross or fan out suggest the effect of one factor depends on the other. With three or more factors, each plot averages over the remaining factors.</p>`:''}`}
  return pcard(1,'Data and data information',`<p class="note">File: <b>${esc(S.file)}</b> · ${N} rows × ${C.length} columns${S.hints.length?' · hints read from your statement: '+S.hints.map(esc).join('; '):''}</p>${prev}<h4 style="margin:12px 0 4px">Columns and detected roles</h4>${ct}<p class="note">Roles were detected automatically from the column contents and your statement. Change a role to re-run the whole analysis.</p>${(S.otherResp||[]).length&&S.cols.some(c=>S.otherResp.includes(c.name)&&S.roles[c.j]==='ign')?`<p class="note">⚠ <b>${S.otherResp.map(esc).join(', ')}</b> ${S.otherResp.length>1?'look like further responses':'looks like a second response'} (measured values, not set levels), so ${S.otherResp.length>1?'they were':'it was'} set to Ignore. The solver analyses one response at a time: to analyse ${S.otherResp.length>1?'one of them':'it'}, set it to Response and set <b>${esc(S.cols.find(c=>S.roles[c.j]==='resp')?.name||'the current response')}</b> to Ignore.</p>`:''}${info}`)}
 const pairs=n=>{const p=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)p.push([a,b]);return p};
 function drawData(D){if(D.err)return;const y=D.rows.map(r=>r.y);
@@ -463,7 +572,8 @@ function drawData(D){if(D.err)return;const y=D.rows.map(r=>r.y);
 function wireData(){document.querySelectorAll('select[data-role]').forEach(s=>s.onchange=()=>{const j=+s.dataset.role;if(s.value==='resp')S.cols.forEach(c=>{if(S.roles[c.j]==='resp')S.roles[c.j]='fac'});S.roles[j]=s.value;S.ph=null;S.term=0;go()});drawData(buildDataSafe())}
 function buildDataSafe(){try{return buildData()}catch(e){return{err:'x'}}}
 function wireAl(){const a=$('al');if(a)a.oninput=e=>{S.alpha=+e.target.value;go()};
- const on=(id,f)=>{const e=$(id);if(e)e.onchange=ev=>{f(ev.target.value);go()}};on('tr',v=>{S.tr=v});on('k2m',v=>{S.k2=v;K2.reset()});on('mdl',v=>{S.model=v;S.ph=null});on('tt',v=>{S.tt=v});on('te',v=>{S.term=+v});on('pho',v=>{S.ph=v});on('pm',v=>{S.pm=v});
+ const on=(id,f)=>{const e=$(id);if(e)e.onchange=ev=>{f(ev.target.value);go()}};on('tr',v=>{S.tr=v});on('k2m',v=>{S.k2=v;K2.reset()});on('mdl',v=>{S.model=v;S.ph=null});on('tt',v=>{S.tt=v});on('te',v=>{S.term=+v});on('pho',v=>{S.ph=v});on('pm',v=>{S.pm=v});on('pho2',v=>{S.ph2=v});on('lay',v=>{S.layout=v;if(v==='split'&&!S.wp)S.wp=[];S.ph=null;S.term=0});on('nst',v=>{S.nest=v;S.ph=null;S.term=0});
+ document.querySelectorAll('input[data-wp]').forEach(c=>c.onchange=()=>{S.layout='split';S.wp=[...document.querySelectorAll('input[data-wp]')].filter(x=>x.checked).map(x=>x.dataset.wp);S.ph=null;S.term=0;go()});
  const m=$('mu0');if(m)m.onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.mu0=v;go()}}}
 const methodCard=(n,name,why,opts)=>pcard(n,'Method selected',`<div class="dec n" style="border-color:#147d92;background:#eef7fa"><b>${name}</b><br>${why}</div><p style="margin-top:10px">Transformation of the response: <select id="tr">${['none','log','sqrt'].map(t=>`<option${t===S.tr?' selected':''}>${t}</option>`).join('')}</select>${opts||''}</p><p class="note">Change roles in step 1, or use these controls, to retune the analysis.</p>`);
 /* ---------- t tests ---------- */
@@ -474,22 +584,25 @@ function tCards(D,kind,al){const y=D.rows.map(r=>r.y),resp=D.resp,fi=D.fidx[0];l
   const tc=jStat.studentt.inv(1-al/2,df),sw_=Math.sqrt(v1/n1+v2/n2),tW=(m1-m2)/sw_,dfW=sw_**4/((v1/n1)**2/(n1-1)+(v2/n2)**2/(n2-1));
   const cols=[y.map(()=>1),...[D.rows.map(r=>(r.f[fi]===D.lv[0][0]?1:-1))]];LM=lm(y,cols);res=y.map((v,i)=>v-LM.fit[i]);fit=LM.fit;groups=g.map((_,k)=>D.rows.map((r,i)=>r.f[fi]===D.lv[0][k]?i:-1).filter(i=>i>=0));gnote='groups = the two levels';
   lab='Two-sample t test (pooled variance)';why=`One factor (${esc(D.fac[0])}) with two levels, no blocking → two-sample t test, equivalent to a one-way ANOVA with F = t². Welch’s version is shown too in case variances differ.`;hyp=`H₀: μ(${esc(D.lv[0][0])}) = μ(${esc(D.lv[0][1])})<br>H₁: μ(${esc(D.lv[0][0])}) ≠ μ(${esc(D.lv[0][1])})`;
-  T={stat:tt,df,p:2*(1-jStat.studentt.cdf(Math.abs(tt),df)),crit:tc,est:m1-m2,estl:'difference of means',ci:[m1-m2-tc*se,m1-m2+tc*se],extra:`n = ${n1} / ${n2}, means = ${f5(m1)} / ${f5(m2)}, SDs = ${f5(Math.sqrt(v1))} / ${f5(Math.sqrt(v2))}<br>Welch: t = ${f5(tW)}, df = ${f5(dfW)}, p = ${fp(2*(1-jStat.studentt.cdf(Math.abs(tW),dfW)))}`};h+=methodCard(2,lab,why,` &nbsp; Two-level factor: <select id="tt"><option value="t" selected>t test</option><option value="a">ANOVA</option></select>`)}
+  T={stat:tt,df,p:2*(1-jStat.studentt.cdf(Math.abs(tt),df)),crit:tc,est:m1-m2,estl:'difference of means',ci:[m1-m2-tc*se,m1-m2+tc*se],extra:`n = ${n1} / ${n2}, means = ${f5(m1)} / ${f5(m2)}, SDs = ${f5(Math.sqrt(v1))} / ${f5(Math.sqrt(v2))}<br>Welch: t = ${f5(tW)}, df = ${f5(dfW)}, ${pq(2*(1-jStat.studentt.cdf(Math.abs(tW),dfW)))}`};h+=methodCard(2,lab,why,` &nbsp; Two-level factor: <select id="tt"><option value="t" selected>t test</option><option value="a">ANOVA</option></select>`)}
  else{const bm={};D.rows.forEach(r=>{bm[r.b[0]]=bm[r.b[0]]||{};bm[r.b[0]][r.f[fi]]=r.y});const d=D.bl[0].map(b=>bm[b][D.lv[0][0]]-bm[b][D.lv[0][1]]),n=d.length,m=mean(d),s=sdv(d);df=n-1;tt=m/(s/Math.sqrt(n));const tc=jStat.studentt.inv(1-al/2,df),se=s/Math.sqrt(n);
   res=d.map(v=>v-m);fit=d.map(()=>m);LM=lm(d,[d.map(()=>1)]);lab='Paired t test';why=`Two levels of ${esc(D.fac[0])} and every ${esc(D.bn[0])} appears once at each level → paired t test on the within-${esc(D.bn[0])} differences (equivalent to a randomized block ANOVA).`;hyp=`H₀: μ_d = 0 (mean of ${esc(D.lv[0][0])} − ${esc(D.lv[0][1])} is zero)<br>H₁: μ_d ≠ 0`;
   T={stat:tt,df,p:2*(1-jStat.studentt.cdf(Math.abs(tt),df)),crit:tc,est:m,estl:'mean difference',ci:[m-tc*se,m+tc*se],extra:`${n} pairs, mean difference = ${f5(m)}, SD of differences = ${f5(s)}`};gnote='';h+=methodCard(2,lab,why,` &nbsp; Two-level factor: <select id="tt"><option value="t" selected>t test</option><option value="a">ANOVA</option></select>`)}
  const rej=T.p<al;
  h+=pcard(3,'Hypotheses',`<p class="m">${hyp}</p>${S.stmt?`<p class="note">Statement: ${esc(S.stmt)}</p>`:''}`)+alphaCard(4,al)
  +pcard(5,'Test result',`<div class="g3"><div>t statistic<br><b class="m">t = ${f5(T.stat)}</b></div><div>p-value<br><b class="m">${fp(T.p)}</b></div><div>Critical value<br><b class="m">±${f5(T.crit)} (df = ${f5(T.df)})</b></div></div><p>${T.estl}: <b>${f5(T.est)}</b>, ${100*(1-al)}% CI [${f5(T.ci[0])}, ${f5(T.ci[1])}]<br><span class="note">${T.extra}</span></p><div id="p4"></div>`)
- +pcard(6,'Decision',`<div class="dec ${rej?'':'n'}"><b>${rej?'Reject H₀':'Fail to reject H₀'}</b> at α = ${al.toFixed(2)} (p = ${fp(T.p)}). ${rej?'There is statistically significant evidence against H₀.':'There is not enough evidence against H₀; this does not prove it true.'}</div>`)
+ +pcard(6,'Decision',`<div class="dec ${rej?'':'n'}"><b>${rej?'Reject H₀':'Fail to reject H₀'}</b> at α = ${al.toFixed(2)} (${pq(T.p)}). ${rej?'There is statistically significant evidence against H₀.':'There is not enough evidence against H₀; this does not prove it true.'}</div>`)
  +checksHTML(7,res,fit,LM,groups,gnote,al,D.ordered)+`<div class="card"><h2><span>8</span>Post hoc comparisons</h2><p>Not needed: with at most two means there is a single comparison, which the test above already makes.</p></div>`;
  setTimeout(()=>{regionPlot('p4','t',T.stat,T.crit,T.df);drawChecks(res,fit)},0);return h}
 /* ---------- ANOVA ---------- */
-function anovaCards(D,M,al){const {fac,lv,L,ix,tests,dfE,mse,rss,nf,N,bn}=M,nb=bn.length,nrep=M.balanced?M.maxc:null;
- tests.forEach(t=>{t.crit=jStat.centralF.inv(1-al,t.df,dfE);t.rej=t.p<al});if(S.term>=tests.length)S.term=0;const T=tests[S.term],nonadd=M.nonadd;
+function anovaCards(D,M,al){const {fac,lv,L,ix,tests,dfE,mse,rss,nf,N,bn}=M,nb=bn.length,nrep=M.balanced?M.maxc:null,isSp=!!M.split;
+ tests.forEach(t=>{t.crit=jStat.centralF.inv(1-al,t.df,t.edf||dfE);t.rej=t.p<al});if(S.term>=tests.length)S.term=0;const T=tests[S.term],nonadd=M.nonadd;
  const unrep=M.maxc===1,interact=M.ms.some(m=>pc(m)>1);
  let name,why;const wn=['','one-way','two-way','three-way','four-way'][nf];
- if(nf===1&&nb===0){name='One-way ANOVA (completely randomized)';why=`One factor (${esc(fac[0])}) with ${L[0]} levels and no blocks → one-way ANOVA.`}
+ if(isSp){const wf=fac.filter((_,j)=>M.W>>j&1),sf=fac.filter((_,j)=>!(M.W>>j&1));name='Split-plot ANOVA'+(M.nest?' combined over '+esc(M.nest.name):'');
+  why=`Whole-plot factor${wf.length>1?'s':''}: <b>${esc(wf.join(', '))}</b>; subplot factor${sf.length>1?'s':''}: <b>${esc(sf.join(', '))}</b>. ${M.uname?'The plot ID <b>'+esc(M.uname)+'</b> defines the whole plots. ':''}Each whole plot is divided into subplots, so there are two error terms: whole-plot terms are tested against <b>Error A</b>${M.nest?' (and '+esc(M.nest.name)+' against the '+esc(M.bn[0])+' within '+esc(M.nest.name)+' term)':''}, and subplot terms against <b>Error B</b>.`}
+ else if(nf===1&&nb===0){name='One-way ANOVA (completely randomized)'
+;why=`One factor (${esc(fac[0])}) with ${L[0]} levels and no blocks → one-way ANOVA.`}
  else if(nf===1&&nb===1){name='Randomized complete block design (RCBD) ANOVA';why=`One treatment factor (${esc(fac[0])}) plus a block column (${esc(bn[0])}) → ANOVA with additive treatment and block effects.`}
  else if(nf===1&&nb===2){name='Latin square ANOVA';why=`One treatment factor and two blocking columns (${esc(bn.join(', '))}) → Latin-square style ANOVA: treatment, row and column effects, additive.`}
  else if(nb>0){name=`${wn[0].toUpperCase()+wn.slice(1)} factorial ANOVA in blocks`.replace(/^./,c=>c.toUpperCase());name=`${wn.charAt(0).toUpperCase()+wn.slice(1)} factorial ANOVA with blocks`;why=`${nf} factors (${esc(fac.join(', '))}) and ${nb} blocking column(s) → factorial ANOVA, blocks entered additively.`}
@@ -497,40 +610,52 @@ function anovaCards(D,M,al){const {fac,lv,L,ix,tests,dfE,mse,rss,nf,N,bn}=M,nb=b
  else{name=`${wn.charAt(0).toUpperCase()+wn.slice(1)} ANOVA${interact?' with interactions':' (main effects only)'}`;why=`${nf} factors (${esc(fac.map((f,i)=>f+' ('+L[i]+')').join(' × '))}) ${nrep?`with ${nrep} replicate${nrep>1?'s':''} per cell`:'with unequal cell counts'} → ${wn} ANOVA${interact?', all interactions included':''}.`}
  const mdl=`<select id="mdl"><option value="auto"${S.model==='auto'?' selected':''}>Model: automatic</option>${nf>1?`<option value="full"${S.model==='full'?' selected':''}>Model: full (all interactions)</option><option value="add"${S.model==='add'?' selected':''}>Model: additive (main effects only)</option>`:''}</select>`;
  const two=nf===1&&L[0]===2?` &nbsp; <select id="tt"><option value="t">Two-level factor: t test</option><option value="a" selected>Two-level factor: ANOVA</option></select>`:'';
- let h=methodCard(2,name,why+(M.notes.length?'<br><span class="note">'+M.notes.map(esc).join(' ')+'</span>':''),' &nbsp; '+mdl+two);
+ let h=methodCard(2,name,why+(M.notes.length?'<br><span class="note">'+M.notes.map(esc).join(' ')+'</span>':''),' &nbsp; '+(isSp?'':mdl)+two+layoutUI(D,M));
  /* hypotheses */
  const mains=fac.map(f=>`H₀: all ${esc(f)} level means are equal<br>H₁: at least one ${esc(f)} mean differs`).join('<br>'),ints=tests.filter(t=>!t.blk&&t.ord>1).map(t=>`H₀: no ${esc(t.name)} interaction<br>H₁: some ${esc(t.name)} interaction effect is nonzero`).join('<br>');
  h+=pcard(3,'Hypotheses',`<p class="m">${mains}${ints?'<br>'+ints:''}</p>${nb?'<p class="note">Block effects are included to remove nuisance variation; they are not a hypothesis of interest.</p>':''}${S.stmt?`<p class="note">Statement: ${esc(S.stmt)}</p>`:''}`)+alphaCard(4,al);
  /* table */
- const tb=[...tests.map(t=>`<tr><td style="text-align:left">${esc(t.name)}</td><td>${f5(t.ss)}</td><td>${t.df}</td><td>${f5(t.ms)}</td><td>${f5(t.F)}</td><td>${fp(t.p)}</td></tr>`),`<tr><td style="text-align:left">Error</td><td>${f5(rss)}</td><td>${dfE}</td><td>${f5(mse)}</td><td></td><td></td></tr>`,`<tr><td style="text-align:left">Total</td><td>${f5(M.sst)}</td><td>${N-1}</td><td></td><td></td><td></td></tr>`].join('');
- h+=pcard(5,'ANOVA table and test',`<table><tr><th style="text-align:left">Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>P</th></tr>${tb}</table>${nonadd?`<p><b>Tukey’s one-df test for nonadditivity:</b> SS = ${f5(nonadd.ss)}, remainder SS = ${f5(nonadd.rs)} (${nonadd.rd} df), F = ${f5(nonadd.F)}, p = ${fp(nonadd.p)} ${tag(nonadd.p>=al,'no evidence of interaction','interaction detected: additive model inadequate')}</p>`:''}<p class="note">${M.balanced?'Balanced design: sums of squares are the usual orthogonal decomposition.':'Unbalanced design: Type III sums of squares (each term adjusted for all others).'}${nb?' Block rows are for information; their F does not test the treatments.':''}</p>
- <p>Rejection region for: <select id="te">${tests.map((t,i)=>`<option value="${i}"${i===S.term?' selected':''}>${esc(t.name)}</option>`).join('')}</select></p><div class="g3"><div>F statistic<br><b class="m">F = ${f5(T.F)}</b></div><div>p-value<br><b class="m">${fp(T.p)}</b></div><div>Critical value<br><b class="m">F(${T.df}, ${dfE}) = ${f5(T.crit)}</b></div></div><div id="p4"></div>`);
+ const tbN=[...tests.map(t=>`<tr><td style="text-align:left">${esc(t.name)}</td><td>${f5(t.ss)}</td><td>${t.df}</td><td>${f5(t.ms)}</td><td>${f5(t.F)}</td><td style="white-space:nowrap">${fp(t.p)}</td></tr>`),`<tr><td style="text-align:left">Error</td><td>${f5(rss)}</td><td>${dfE}</td><td>${f5(mse)}</td><td></td><td></td></tr>`,`<tr><td style="text-align:left">Total</td><td>${f5(M.sst)}</td><td>${N-1}</td><td></td><td></td><td></td></tr>`].join('');
+ const tb=isSp?spTable(tests,M,rss,dfE,mse):tbN;
+ h+=pcard(5,'ANOVA table and test',`<table><tr><th style="text-align:left">Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>P</th>${isSp?'<th style="text-align:left">Tested against</th>':''}</tr>${tb}</table>${nonadd?`<p><b>Tukey’s one-df test for nonadditivity:</b> SS = ${f5(nonadd.ss)}, remainder SS = ${f5(nonadd.rs)} (${nonadd.rd} df), F = ${f5(nonadd.F)}, ${pq(nonadd.p)} ${tag(nonadd.p>=al,'no evidence of interaction','interaction detected: additive model inadequate')}</p>`:''}<p class="note">${isSp?'Split-plot: each term is tested against the error term shown in the last column (Error A for whole-plot terms, Error B for subplot terms).':''} ${M.balanced?'Balanced design: sums of squares are the usual orthogonal decomposition.':'Unbalanced design: Type III sums of squares (each term adjusted for all others).'}${nb?' Block rows are for information; their F does not test the treatments.':''}</p>
+ <p>Rejection region for: <select id="te">${tests.map((t,i)=>`<option value="${i}"${i===S.term?' selected':''}>${esc(t.name)}</option>`).join('')}</select></p><div class="g3"><div>F statistic<br><b class="m">F = ${f5(T.F)}</b></div><div>p-value<br><b class="m">${fp(T.p)}</b></div><div>Critical value<br><b class="m">F(${T.df}, ${T.edf||dfE}) = ${f5(T.crit)}</b></div></div><div id="p4"></div>`);
  /* decision */
  const iSig=tests.some(t=>!t.blk&&t.ord>1&&t.rej),mSig=tests.filter(t=>!t.blk&&t.ord===1&&t.rej),naS=nonadd&&nonadd.p<al;
- const lines=tests.filter(t=>!t.blk).map(t=>`<li>${esc(t.name)}: <b style="color:${t.rej?'#b42318':'#157347'}">${t.rej?'reject H₀':'fail to reject H₀'}</b> (F = ${f5(t.F)}, p = ${fp(t.p)})</li>`).join('');
+ const lines=tests.filter(t=>!t.blk).map(t=>`<li>${esc(t.name)}: <b style="color:${t.rej?'#b42318':'#157347'}">${t.rej?'reject H₀':'fail to reject H₀'}</b> (F = ${f5(t.F)}, ${pq(t.p)})</li>`).join('');
  const guide=iSig?'<b>An interaction is significant.</b> The effect of one factor depends on another, so interpret the factors together (simple-effect comparisons in step 8) instead of overall main-effect means.':mSig.length?`<b>${interact?'No significant interaction. ':''}</b>The significant ${mSig.length>1?'effects':'effect'} (${mSig.map(t=>esc(t.name)).join(', ')}) can be interpreted on average over the other factors; compare levels in step 8.`:'<b>No effect is significant</b> at this α. Failing to reject is not proof of equality.';
- const bk=tests.filter(t=>t.blk).map(t=>`<br>${esc(t.name.replace(' (block)',''))} blocking: F = ${f5(t.F)}, p = ${fp(t.p)} — ${t.rej?'removed a significant amount of variation':'did not remove a significant amount of variation'}.`).join('');
+ const bk=tests.filter(t=>t.blk).map(t=>`<br>${esc(t.name.replace(' (block)',''))} blocking: F = ${f5(t.F)}, ${pq(t.p)} — ${t.rej?'removed a significant amount of variation':'did not remove a significant amount of variation'}.`).join('');
  h+=pcard(6,'Decision',`<div class="dec ${(iSig||mSig.length||naS)?'':'n'}"><ul style="margin:0 0 8px 18px;padding:0">${lines}</ul>${nonadd?`Nonadditivity (Tukey): <b>${naS?'reject H₀ (interaction present)':'fail to reject H₀ (additive)'}</b><br>`:''}${guide}${bk}</div>`);
  /* assumptions */
- const useCells=M.minc>=3&&!bn.length,grp=useCells?Object.values(ix.reduce((a,r,i)=>{const k=r.join('|');(a[k]=a[k]||[]).push(i);return a},{})):ix.reduce((a,r,i)=>{(a[r[0]]=a[r[0]]||[]).push(i);return a},[]).filter(Boolean);
- h+=checksHTML(7,M.res,M.fit,M.LM,grp,useCells?'groups = treatment cells':'groups = '+esc(fac[0])+' levels',al,D.ordered);
+ const useCells=M.minc>=3,grp=useCells?Object.values(ix.reduce((a,r,i)=>{const k=r.join('|');(a[k]=a[k]||[]).push(i);return a},{})):ix.reduce((a,r,i)=>{(a[r[0]]=a[r[0]]||[]).push(i);return a},[]).filter(Boolean);
+ h+=checksHTML(7,M.res,M.fit,M.LM,grp,useCells?'groups = treatment cells'+(isSp?'; split-plot residuals are dependent within a plot, so Levene is used with the Error B df':''):'groups = '+esc(fac[0])+' levels',al,D.ordered,isSp?dfE:0);
  /* post hoc */
  const opts=[];fac.forEach((f,j)=>{if(L[j]>1)opts.push({v:'m:'+j,t:`${f} — marginal means`})});if(nf>1)fac.forEach((f,j)=>fac.forEach((g,m)=>{if(j!==m)opts.push({v:`s:${j}:${m}`,t:`${f} within each level of ${g}`})}));
  let ph='';
  if(!opts.length||dfE<1)ph='<p>Not available.</p>';else{
-  if(S.ph===null||!opts.some(o=>o.v===S.ph)){const sig=tests.filter(t=>!t.blk&&t.rej);const s1=sig.find(t=>t.ord===1&&L[Math.log2(t.m)]>2);S.ph=iSig&&opts.find(o=>o.v[0]==='s')?opts.find(o=>o.v[0]==='s').v:s1?'m:'+Math.log2(s1.m):opts[0].v}
-  const sp=S.ph.split(':'),jj=+sp[1],mm=sp[2]===undefined?-1:+sp[2],slices=mm<0?[null]:lv[mm].map((_,l)=>l),qc=jStat.tukey.inv(1-al,L[jj],dfE),tcv=jStat.studentt.inv(1-al/2,dfE);let pr='',lsm='';
-  slices.forEach(sl=>{const fix={};if(sl!==null)fix[mm]=sl;const rows=lv[jj].map((_,l)=>lsRow(M,{...fix,[jj]:l}));
-   lv[jj].forEach((l,a)=>{const m_=rows[a].reduce((s,v,i)=>s+v*M.LM.b[i],0);let q=0;rows[a].forEach((v,i)=>rows[a].forEach((w,k)=>{q+=v*M.LM.C[i][k]*w}));lsm+=`<tr>${mm>=0?`<td style="text-align:left">${esc(lv[mm][sl])}</td>`:''}<td style="text-align:left">${esc(l)}</td><td>${f5(m_)}</td><td>${f5(Math.sqrt(q*mse))}</td></tr>`});
-   for(let a=0;a<L[jj];a++)for(let b=a+1;b<L[jj];b++){const {d,se}=contrastStat(M,rows[a],rows[b]);let p,hw;if(S.pm==='tukey'){p=Math.min(1,1-jStat.tukey.cdf(Math.SQRT2*Math.abs(d)/se,L[jj],dfE));hw=qc/Math.SQRT2*se}else{p=2*(1-jStat.studentt.cdf(Math.abs(d)/se,dfE));hw=tcv*se}
-    pr+=`<tr>${mm>=0?`<td style="text-align:left">${esc(lv[mm][sl])}</td>`:''}<td style="text-align:left">${esc(lv[jj][a])} − ${esc(lv[jj][b])}</td><td>${f5(d)}</td><td>${f5(d-hw)}</td><td>${f5(d+hw)}</td><td>${fp(p)}</td><td>${p<al?'<b style="color:#b42318">significant</b>':'not significant'}</td></tr>`}});
-  const need=iSig||mSig.some(t=>L[Math.log2(t.m)]>2);
-  ph=`<p>${need?'Post hoc comparisons are recommended here.':'Post hoc is not strictly required (no significant effect with more than two levels), but the comparisons are available.'}</p><p>Comparisons: <select id="pho">${opts.map(o=>`<option value="${o.v}"${o.v===S.ph?' selected':''}>${esc(o.t)}</option>`).join('')}</select> Method: <select id="pm"><option value="tukey"${S.pm==='tukey'?' selected':''}>Tukey HSD</option><option value="lsd"${S.pm==='lsd'?' selected':''}>Fisher LSD</option></select></p>
-  <div class="tw"><table><tr>${mm>=0?`<th style="text-align:left">${esc(fac[mm])}</th>`:''}<th style="text-align:left">Comparison</th><th>Difference</th><th>Lower</th><th>Upper</th><th>p</th><th>At α</th></tr>${pr}</table></div>
-  <details><summary>Adjusted (least-squares) means</summary><div class="tw"><table><tr>${mm>=0?`<th style="text-align:left">${esc(fac[mm])}</th>`:''}<th style="text-align:left">Level</th><th>Mean</th><th>SE</th></tr>${lsm}</table></div></details>
-  <p class="note">${S.pm==='tukey'?`Tukey intervals control the family-wise error rate over the ${L[jj]} levels (${dfE} error df, Tukey–Kramer if unbalanced).`:'Fisher LSD does not control the family-wise error rate; use it only after a significant F test.'}${iSig&&mm<0?' <b>An interaction is significant, so marginal comparisons can mislead; consider the “within each level” options.</b>':''}</p>`}
- h+=pcard(8,'Post hoc comparisons',ph);
- setTimeout(()=>{regionPlot('p4','F',T.F,T.crit,T.df,dfE);drawChecks(M.res,M.fit);},0);return h}
+  if(S.ph===null||!opts.some(o=>o.v===S.ph)){const sig=tests.filter(t=>!t.blk&&t.rej);const s1=sig.find(t=>t.ord===1&&L[Math.log2(t.m)]>2);
+   const it=sig.filter(t=>t.ord>1).sort((a,b)=>b.ord-a.ord||a.p-b.p)[0];let pick=null;
+   if(it){const js=fac.map((_,j)=>j).filter(j=>it.m>>j&1).sort((a,b)=>L[b]-L[a]||a-b),jx=js[0],mx=js.find(x=>x!==jx),v=`s:${jx}:${mx}`;if(opts.some(o=>o.v===v))pick=v}
+   S.ph=pick||(iSig&&opts.find(o=>o.v[0]==='s')?opts.find(o=>o.v[0]==='s').v:s1?'m:'+Math.log2(s1.m):opts[0].v);
+    let p2='';for(const t2 of sig.filter(t=>t.ord>1).sort((a,b)=>b.ord-a.ord||a.p-b.p)){if(it&&t2.m===it.m)continue;const js=fac.map((_,j)=>j).filter(j=>t2.m>>j&1).sort((a,b)=>L[a]-L[b]||a-b),v=`s:${js[0]}:${js[1]}`;if(opts.some(o=>o.v===v)&&v!==S.ph){p2=v;break}}
+    S.ph2=p2}
+  const phCalc=code=>{const spl=code.split(':'),jj=+spl[1],mm=spl[2]===undefined?-1:+spl[2],slices=mm<0?[null]:lv[mm].map((_,l)=>l);let pr='',lsm='';
+    slices.forEach(sl=>{const fix={};if(sl!==null)fix[mm]=sl;const pre=mm>=0?`<td style="text-align:left">${esc(lv[mm][sl])}</td>`:'';
+     const R_=lv[jj].map((_,l)=>isSp?spW(M,{...fix,[jj]:l}):lsRow(M,{...fix,[jj]:l}));
+     lv[jj].forEach((l,a)=>{let m_,se_;if(isSp){m_=R_[a].mean}else{m_=R_[a].reduce((s,v,i)=>s+v*M.LM.b[i],0);let q=0;R_[a].forEach((v,i)=>R_[a].forEach((w,k)=>{q+=v*M.LM.C[i][k]*w}));se_=Math.sqrt(q*mse)}
+      lsm+=`<tr>${pre}<td style="text-align:left">${esc(l)}</td><td>${f5(m_)}</td><td>${isSp?R_[a].n:f5(se_)}</td></tr>`});
+     for(let a=0;a<L[jj];a++)for(let b=a+1;b<L[jj];b++){const c=isSp?spCon(M,R_[a],R_[b],jj):contrastStat(M,R_[a],R_[b]),d=c.d,se=c.se,dfc=isSp?c.df:dfE;let p,hw;
+      if(S.pm==='tukey'){p=Math.min(1,1-jStat.tukey.cdf(Math.SQRT2*Math.abs(d)/se,L[jj],dfc));hw=jStat.tukey.inv(1-al,L[jj],dfc)/Math.SQRT2*se}else{p=2*(1-jStat.studentt.cdf(Math.abs(d)/se,dfc));hw=jStat.studentt.inv(1-al/2,dfc)*se}
+      pr+=`<tr>${pre}<td style="text-align:left">${esc(lv[jj][a])} − ${esc(lv[jj][b])}</td><td>${f5(d)}</td><td>${f5(d-hw)}</td><td>${f5(d+hw)}</td><td style="white-space:nowrap">${isFinite(p)?fp(p):'—'}</td><td>${p<al?'<b style="color:#b42318">significant</b>':'not significant'}</td></tr>`}});
+    return{pr,lsm,jj,mm}};
+   const phTab=code=>{const {pr,lsm,jj,mm}=phCalc(code);return `<div class="tw"><table><tr>${mm>=0?`<th style="text-align:left">${esc(fac[mm])}</th>`:''}<th style="text-align:left">Comparison</th><th>Difference</th><th>Lower</th><th>Upper</th><th>p</th><th>At α</th></tr>${pr}</table></div>
+   <details><summary>${isSp?'Means':'Adjusted (least-squares) means'}</summary><div class="tw"><table><tr>${mm>=0?`<th style="text-align:left">${esc(fac[mm])}</th>`:''}<th style="text-align:left">Level</th><th>Mean</th><th>${isSp?'n':'SE'}</th></tr>${lsm}</table></div></details>
+   <p class="note">${S.pm==='tukey'?`Tukey intervals control the family-wise error rate over the ${L[jj]} levels (${isSp?'Satterthwaite df; whole-plot parts use Error A, subplot parts use Error B':dfE+' error df, Tukey–Kramer if unbalanced'}).`:'Fisher LSD does not control the family-wise error rate; use it only after a significant F test.'}${iSig&&mm<0?' <b>An interaction is significant, so marginal comparisons can mislead; consider the “within each level” options.</b>':''}</p>`};
+   const need=iSig||mSig.some(t=>L[Math.log2(t.m)]>2);
+   const selO=(id,cur,none)=>`<select id="${id}">${none?`<option value=""${cur?'':' selected'}>(none)</option>`:''}${opts.map(o=>`<option value="${o.v}"${o.v===cur?' selected':''}>${esc(o.t)}</option>`).join('')}</select>`;
+   const second=S.ph2&&S.ph2!==S.ph&&opts.some(o=>o.v===S.ph2);
+   ph=`<p>${need?'Post hoc comparisons are recommended here.':'Post hoc is not strictly required (no significant effect with more than two levels), but the comparisons are available.'}</p><p>Comparisons: ${selO('pho',S.ph)} Method: <select id="pm"><option value="tukey"${S.pm==='tukey'?' selected':''}>Tukey HSD</option><option value="lsd"${S.pm==='lsd'?' selected':''}>Fisher LSD</option></select></p>${phTab(S.ph)}${second?`<h4 style="margin:14px 0 4px">Second comparison (another significant interaction): ${selO('pho2',S.ph2,1)}</h4>${phTab(S.ph2)}`:`<p class="note">Add a second comparison: ${selO('pho2','',1)}</p>`}`}
+  h+=pcard(8,'Post hoc comparisons',ph);
+ setTimeout(()=>{regionPlot('p4','F',T.F,T.crit,T.df,T.edf||dfE);drawChecks(M.res,M.fit);},0);return h}
 function drawInter(D,M){/* optional interaction plot appended to data card */const el=$('d2');if(!el||M.nf<2||M.nf>3)return;const {fac,lv,ix}=M,y=M.y,oth=[...new Set(ix.map(a=>a.slice(1).join('|')))];
  const tr=oth.map((k,ci)=>{const xs=[],ys=[];lv[0].forEach((l,li)=>{const v=y.filter((_,i)=>ix[i][0]===li&&ix[i].slice(1).join('|')===k);if(v.length){xs.push(l);ys.push(mean(v))}});return{x:xs,y:ys,mode:'lines+markers',name:k.split('|').map((v,j)=>fac[j+1]+'='+lv[j+1][v]).join(', '),line:{color:COLS[ci%8]}}});
  const l=lay('Interaction plot: cell means (lines = '+fac.slice(1).join(' × ')+')',fac[0],'mean of '+D.resp);l.height=240;l.xaxis.type='category';l.showlegend=true;l.legend={orientation:'h',y:-.35};draw('d2',tr,l)}
