@@ -671,4 +671,11 @@ function initPanel(){const ex=$('ex');EX.forEach((e,i)=>ex.add(new Option(e.t,i)
  go()}
 initPanel();
 
+</script><script src="papers-data.js"></script><script>
+/* Open a paper dataset sent from papers.html: upload solver.html#paper=<id> */
+(function(){function run(){var m=location.hash.match(/paper=([\w-]+)/);if(!m||!window.PAPERS||!window.PAPERS[m[1]])return;
+ var P=window.PAPERS[m[1]];S.stmt=P.stmt||'';var st=document.getElementById('stmt');if(st)st.value=S.stmt;S.tr='none';S.model='auto';S.tt='t';S.mu0=0;S.alpha=.05;
+ loadCSV(P.csv,P.file);
+ if(P.roles&&Object.keys(P.roles).length){S.cols.forEach(function(c){if(P.roles[c.name])S.roles[c.j]=P.roles[c.name]});S.ph=null;S.term=0;go()}}
+ run();addEventListener('hashchange',run)})();
 </script><script src="nav.js"></script></body></html>
