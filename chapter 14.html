@@ -1,0 +1,302 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 14 · DOE Solutions</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jstat@1.9.6/dist/jstat.min.js"></script>
+<style>
+:root{--ink:#17212b;--mut:#5b6773;--line:#d5dbe0;--bg:#f6f8f9;--teal:#147d92;--amb:#d97706;--red:#b42318;--ok:#157347}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg);display:flex;min-height:100vh}
+aside{width:310px;background:#10222b;color:#dbe7ec;padding:20px 16px;position:sticky;top:0;height:100vh;overflow:auto;flex:none}
+aside h1{font-size:17px;margin:0 0 14px;color:#fff}aside label{font-size:12px;color:#8fb0bd}
+select,textarea,button{font:inherit}aside select{width:100%;padding:7px;margin:4px 0 14px;border-radius:6px;border:0}
+main{flex:1;min-width:0;width:100%;max-width:1100px;margin:0 auto;padding:clamp(14px,3vw,34px)}
+.card{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:18px}
+.card h2{margin:0 0 10px;font-size:17px}.card h2 span{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;margin-right:8px}
+.m{font-family:'IBM Plex Mono',monospace}.note{color:var(--mut);font-size:13px}
+.tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;color:#fff;background:var(--mut)}.ok{background:var(--ok)}.bad{background:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+textarea{width:100%;height:110px;font-family:'IBM Plex Mono',monospace;font-size:12px}
+.dec{font-size:16px;padding:12px 14px;border-left:4px solid var(--red);background:#fdf1ef}.dec.n{border-color:var(--ok);background:#eef8f2}
+@media(max-width:900px){body{display:block}aside{width:auto;height:auto;position:static;padding:14px}aside select{margin-bottom:8px}.g,.g3{grid-template-columns:1fr}}
+@media(max-width:480px){body{font-size:14px}.card{padding:14px}input[type=range]{width:100%!important}}
+input[type=number]{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:5px}.code{background:#0f2530;color:#d7ecf3;border-radius:8px;font:12.5px/1.45 "IBM Plex Mono",monospace;overflow-x:auto;padding:10px 12px;white-space:pre;margin:6px 0}.cb{position:absolute;right:6px;top:6px;font:11px sans-serif;background:#1d4b5c;color:#cfeaf2;border:0;border-radius:5px;padding:3px 8px;cursor:pointer}.cb:hover{background:#147d92}#rs,#newseed{padding:6px 12px;border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:6px;cursor:pointer}h4{margin:12px 0 4px}.card td[style*="text-align:left"]{text-align:left}
+</style><style id="gn-css">.gn{flex:0 0 100%;width:100%;position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;background:#0b1a21;padding:8px 16px;font:14px/1.2 'IBM Plex Sans',sans-serif;border-bottom:1px solid #1d3744}
+.gn a{color:#b9d3dc;text-decoration:none;padding:6px 10px;border-radius:6px}.gn a:hover{background:#1b3641;color:#fff}.gn a.on{background:#147d92;color:#fff}.gn .home{font-weight:600;color:#fff;letter-spacing:.02em}
+.gn .grp{display:flex;flex-wrap:wrap;align-items:center;gap:2px}.gn .lab{color:#8fd3e0;font-weight:600;background:none;margin:0;display:inline}.gn .lab.on{color:#fff}
+@media(min-width:901px){body{flex-wrap:wrap}aside{top:46px!important;height:calc(100vh - 46px)!important;width:340px!important}}aside select{font-size:14px}
+@media(max-width:600px){.gn{gap:2px 8px;padding:6px 8px}.gn a{padding:6px 7px}}</style></head><body><nav class="gn"><a class="home" href="index.html">DOE · STAT-530</a><div class="grp"><a class="lab" href="interactive%20solver.html">Interactive solver</a><a href="chapter%202.html">Chapter 2</a><a href="chapter%203.html">Chapter 3</a><a class=on href="chapter%204.html">Chapter 4</a><a href="chapter%205.html">Chapter 5</a><a href="upload%20solver.html">Upload data</a></div><div class="grp"><a class="lab" href="textbook%20solver.html">Textbook solver</a><a href="textbook%20chapter%202.html">Chapter 2</a><a href="textbook%20chapter%203.html">Chapter 3</a><a href="textbook%20chapter%204.html">Chapter 4</a><a href="textbook%20chapter%205.html">Chapter 5</a></div></nav>
+<aside><h1>Design &amp; Analysis of Experiments</h1>
+<label>Chapter</label><select id="ch"></select><label>Problem</label><select id="pb"></select></aside>
+<main id="main"></main>
+<script>
+
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pcard=(n,t,b)=>`<div class="card"><h2><span>${n}</span>${t}</h2>${b}</div>`;
+const f4=x=>Number.isFinite(x)?(x!==0&&Math.abs(x)<0.01?(+x.toPrecision(4)).toString():x.toFixed(4)):'NA',f3=x=>Number.isFinite(x)?x.toFixed(3):'NA',fp=p=>!Number.isFinite(p)?'':p<1e-4?'< 0.0001':p.toFixed(4);
+const th=h=>h.map(x=>`<th>${x}</th>`).join('');
+const sum=a=>a.reduce((s,v)=>s+v,0),mean=a=>sum(a)/a.length,med=a=>{const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const pc=m=>{let c=0;while(m){c+=m&1;m>>=1}return c};
+const PF=(F,d1,d2)=>1-jStat.centralF.cdf(F,d1,d2);
+/* ---------- balanced ANOVA engine: SS of every term from the cell sums ---------- */
+function allSS(L,IDX,y){const nf=L.length,N=y.length,Q=[],SS=[],DF=[];
+ for(let m=0;m<(1<<nf);m++){let cells=1;for(let f=0;f<nf;f++)if(m>>f&1)cells*=L[f];const s=new Array(cells).fill(0);
+  for(let i=0;i<N;i++){let k=0;for(let f=0;f<nf;f++)if(m>>f&1)k=k*L[f]+IDX[i][f];s[k]+=y[i]}
+  Q[m]=s.reduce((a,v)=>a+v*v,0)/(N/cells)}
+ for(let m=1;m<(1<<nf);m++){let t=0,df=1;for(let sub=m;;sub=(sub-1)&m){t+=((pc(m)-pc(sub))%2?-1:1)*Q[sub];if(sub===0)break}
+  for(let f=0;f<nf;f++)if(m>>f&1)df*=L[f]-1;SS[m]=t;DF[m]=df}
+ const tot=y.reduce((a,v)=>a+v*v,0)-Q[0];return{SS,DF,tot,N}}
+function tuples(L){const out=[];const rec=(f,cur)=>{if(f===L.length){out.push(cur.slice());return}for(let i=0;i<L[f];i++){cur.push(i);rec(f+1,cur);cur.pop()}};rec(0,[]);return out}
+/* ---------- problems with a block (replicate) factor ---------- */
+const lv=(p,n)=>Array.from({length:n},(_,i)=>p+(i+1));
+const SP={
+ sec144:{ref:'Section 14.4',title:'Paper tensile strength',pages:'pp. 634–635',kind:'blk',mode:'sep',sh:['R','M','Temp'],names:['Replicate','Pulp method (whole plot)','Temperature (subplot)'],lab:[['1','2','3'],['M1','M2','M3'],['200','225','250','275']],resp:'Strength',
+  y:[30,35,37,36,34,41,38,42,29,26,33,36,28,32,40,41,31,36,42,40,31,30,32,40,31,37,41,40,35,40,39,44,32,34,39,45],post:[2],desc:'A paper manufacturer studies three pulp preparation methods (A) and four cooking temperatures (B). A batch of pulp is made by one method and divided into four samples, one for each temperature. Three replicates give 9 batches and 36 observations.',tasks:'Identify the whole plots and subplots, then test the method, temperature and interaction effects, each against its own error term.'},
+ p1419:{ref:'Problem 14.19',title:'Normalized steel',pages:'pp. 652–653',kind:'blk',mode:'sep',sh:['Shift','Temp','Time'],names:['Shift (replicate)','Temperature (whole plot)','Time (subplot)'],lab:[['1','2','3','4'],['1500','1600'],['10','20','30']],resp:'Strength',
+  y:[63,54,61,89,91,62,50,52,59,80,72,69,48,74,71,73,81,69,54,48,59,88,92,64],post:[2],desc:'Steel is heated to a randomly chosen temperature (1500 or 1600 °F) and three specimens are put in the oven. They are removed after 10, 20 and 30 minutes. The temperature is then changed and the process is repeated. Four shifts are needed to collect the data.',tasks:'Analyze the data and draw conclusions, assuming both factors are fixed.'},
+ p1420:{ref:'Problem 14.20',title:'Pigment dispersion in paint',pages:'p. 653',kind:'blk',mode:'sep',sh:['Day','Mix','Method'],names:['Day (replicate)','Mix (whole plot)','Application method (subplot)'],lab:[['1','2','3'],['1','2','3','4'],['Brush','Spray','Roll']],resp:'Reflectance',
+  y:[64.5,68.3,70.3,66.3,69.5,73.1,74.1,73.8,78,66.5,70,72.3,65.2,69.2,71.2,65,70.3,72.8,73.8,74.5,79.1,64.8,68.3,71.5,66.2,69,70.8,66.5,69,74.2,72.3,75.4,80.1,67.7,68.6,72.4],post:[1,2],desc:'Four mixes of a pigment are studied. A mix is prepared and then applied to a panel by three application methods (brushing, spraying and rolling). The response is the percentage reflectance of pigment. Three days are needed to run the experiment.',tasks:'Analyze the data and draw conclusions, assuming that mixes and application methods are fixed.'},
+ p1421:{ref:'Problem 14.21',title:'Pigment mixes as random effects',pages:'p. 653',kind:'blk',mode:'mixed',sh:['Day','Mix','Method'],names:['Day (replicate, random)','Mix (random)','Application method (fixed)'],lab:[['1','2','3'],['1','2','3','4'],['Brush','Spray','Roll']],resp:'Reflectance',
+  y:[64.5,68.3,70.3,66.3,69.5,73.1,74.1,73.8,78,66.5,70,72.3,65.2,69.2,71.2,65,70.3,72.8,73.8,74.5,79.1,64.8,68.3,71.5,66.2,69,70.8,66.5,69,74.2,72.3,75.4,80.1,67.7,68.6,72.4],post:[],desc:'Repeat Problem 14.20 assuming the mixes are random and the application methods are fixed. The same 36 observations are used.',tasks:'Test the mix variance, the method effect and the mix × method variance with the restricted mixed model.',
+  tests:[{n:'Mix',num:'Mix',den:['Day:Mix']},{n:'Method',num:'Method',den:['Day:Method','Mix:Method','Day:Mix:Method']},{n:'Mix × Method',num:'Mix:Method',den:['Day:Mix:Method']}],vc:true},
+ p1422:{ref:'Problem 14.22',title:'Absorption time (split-split plot)',pages:'p. 653, Table P14.3',kind:'blk',mode:'sep',sh:['R','T','D','W'],names:['Block (day)','Technician (whole plot)','Dosage (subplot)','Wall thickness (sub-subplot)'],lab:[['1','2','3','4'],['T1','T2','T3'],['D1','D2','D3'],['1','2','3','4']],resp:'Time',
+  y:[95,104,101,108,71,82,85,85,108,115,117,116,96,99,95,97,70,84,83,85,108,100,105,109,95,102,105,107,70,81,84,87,100,106,113,115,95,106,103,109,78,84,86,84,110,109,116,110,100,101,99,112,72,79,80,86,104,102,108,109,92,100,101,108,69,76,80,86,101,104,109,113,96,105,106,113,70,81,88,90,107,106,112,117,94,100,104,121,66,84,87,90,100,101,109,117,90,97,100,110,73,75,82,91,98,100,104,112,90,100,102,114,68,84,85,88,109,112,115,118,98,102,100,118,68,81,85,85,106,103,110,116,98,102,105,110,72,78,80,95,101,105,110,120],post:[2,3],desc:'Analyze the split-split-plot experiment of Example 14.4 with the data in Table P14.3: 4 blocks (days), 3 technicians, 3 dosage strengths and 4 wall thicknesses (144 observations).',tasks:'Analyze the data and draw conclusions.'},
+ p1423:{ref:'Problem 14.23',title:'Technicians as random effects',pages:'p. 654',kind:'blk',mode:'mixed',sh:['R','T','D','W'],names:['Block (day, random)','Technician (random)','Dosage (fixed)','Wall thickness (fixed)'],lab:[['1','2','3','4'],['T1','T2','T3'],['D1','D2','D3'],['1','2','3','4']],resp:'Time',
+  y:[95,104,101,108,71,82,85,85,108,115,117,116,96,99,95,97,70,84,83,85,108,100,105,109,95,102,105,107,70,81,84,87,100,106,113,115,95,106,103,109,78,84,86,84,110,109,116,110,100,101,99,112,72,79,80,86,104,102,108,109,92,100,101,108,69,76,80,86,101,104,109,113,96,105,106,113,70,81,88,90,107,106,112,117,94,100,104,121,66,84,87,90,100,101,109,117,90,97,100,110,73,75,82,91,98,100,104,112,90,100,102,114,68,84,85,88,109,112,115,118,98,102,100,118,68,81,85,85,106,103,110,116,98,102,105,110,72,78,80,95,101,105,110,120],post:[],desc:'Rework Problem 14.22 assuming that the technicians are chosen at random. Use the restricted form of the mixed model.',tasks:'Find the right denominator for each effect and test it.',
+  tests:[{n:'A (technician)',num:'T',den:['R:T']},{n:'B (dosage)',num:'D',den:['R:D','T:D','R:T:D']},{n:'AB',num:'T:D',den:['R:T:D']},{n:'C (thickness)',num:'W',den:['R:W','T:W','R:T:W']},{n:'AC',num:'T:W',den:['R:T:W']},{n:'BC',num:'D:W',den:['R:D:W','T:D:W','R:T:D:W']},{n:'ABC',num:'T:D:W',den:['R:T:D:W']}]},
+ ex:{ref:'Example (2 × 3 split plot)',title:'Teaching methods and assessment types',pages:'your R code',kind:'nested',names:['Classroom','Teaching method (whole plot)','Assessment type (subplot)'],lab:[['1','2','3','4'],['Traditional','Inquiry-Based'],['Quiz','Project','Presentation']],resp:'Score',
+  y:[78,85,80,75,83,79,88,91,89,85,90,87],desc:'Four classrooms are used. Two classrooms are taught by the traditional method and two by the inquiry-based method (whole plots). In every classroom each student group is assessed in three ways: quiz, project and presentation (subplots).',tasks:'Fit the split-plot ANOVA with Error(Classroom/AssessmentType) and compare the assessment types with Tukey HSD.'}
+};
+const ids=['ex','sec144','p1419','p1420','p1421','p1422','p1423'];
+
+/* ---------- computation for blocked and nested split plots ---------- */
+const TERM=(p,m)=>p.sh.filter((_,f)=>m>>f&1).join(':');
+function setup(p,y){const L=p.lab.map(a=>a.length),E=allSS(L,tuples(L),y),nf=L.length,map={};for(let m=1;m<(1<<nf);m++)map[TERM(p,m)]=m;return{L,E,nf,map}}
+function fixedMasks(nf){const a=[];for(let m=2;m<(1<<nf);m+=2)a.push(m);return a.sort((x,y)=>pc(x)-pc(y)||x-y)}
+const lvl=(m)=>{let h=0;for(let f=1;m>>f;f++)if(m>>f&1)h=f;return h};
+function anovaRows(p,S,al,mode){const{E,nf}=S,ms=m=>E.SS[m]/E.DF[m],rows=[],fm=fixedMasks(nf);
+ rows.push({stratum:'Blocks',src:p.names[0],df:E.DF[1],ss:E.SS[1],ms:ms(1),den:'',F:NaN,p:NaN,note:'blocks'});
+ if(mode==='pooled'){const errs={};fm.forEach(m=>{const k=lvl(m);errs[k]=errs[k]||{ss:0,df:0};errs[k].ss+=E.SS[m|1];errs[k].df+=E.DF[m|1]});
+  const done={};fm.forEach(m=>{const k=lvl(m),e=errs[k];rows.push({stratum:'Level '+k,src:TERM(p,m),df:E.DF[m],ss:E.SS[m],ms:ms(m),den:'Error level '+k,F:ms(m)/(e.ss/e.df),p:PF(ms(m)/(e.ss/e.df),E.DF[m],e.df)});
+   if(fm.filter(x=>lvl(x)===k).pop()===m)rows.push({stratum:'Level '+k,src:'Error (level '+k+')',df:e.df,ss:e.ss,ms:e.ss/e.df,den:'',F:NaN,p:NaN,err:true})});}
+ else fm.forEach(m=>{const e=m|1;const F=ms(m)/ms(e);rows.push({stratum:p.sh[0]+':'+TERM(p,m),src:TERM(p,m),df:E.DF[m],ss:E.SS[m],ms:ms(m),den:'Error '+p.sh[0]+':'+TERM(p,m),F,p:PF(F,E.DF[m],E.DF[e])});
+   rows.push({stratum:'',src:'Error '+p.sh[0]+':'+TERM(p,m),df:E.DF[e],ss:E.SS[e],ms:ms(e),den:'',F:NaN,p:NaN,err:true})});
+ return rows}
+function mixedRows(p,S){const{E,map}=S,ms=n=>E.SS[map[n]]/E.DF[map[n]],df=n=>E.DF[map[n]],out=[];
+ p.tests.forEach(t=>{const num=ms(t.num),dn=df(t.num);let d,df2,lab;
+  if(t.den.length===1){d=ms(t.den[0]);df2=df(t.den[0]);lab=t.den[0]}
+  else{const sg=[1,1,-1],v=t.den.map((n,i)=>sg[i]*ms(n));d=sum(v);df2=d*d/sum(v.map((x,i)=>x*x/df(t.den[i])));lab=t.den.map((n,i)=>(i?(sg[i]>0?' + ':' − '):'')+'MS('+n+')').join('')}
+  const F=num/d;out.push({n:t.n,df:dn,ms:num,den:lab,dm:d,df2,F,p:PF(F,dn,df2),sat:t.den.length>1})});return out}
+function tukey(p,S,y,f,alpha){const{E,nf,L}=S,fm=fixedMasks(nf);let ss=E.tot,df=E.N-1;fm.forEach(m=>{ss-=E.SS[m];df-=E.DF[m]});const mse=ss/df;
+ const N=y.length,tup=tuples(L),sums=new Array(L[f]).fill(0),cnt=new Array(L[f]).fill(0);tup.forEach((t,i)=>{sums[t[f]]+=y[i];cnt[t[f]]++});
+ const means=sums.map((s,i)=>s/cnt[i]),n=cnt[0],k=L[f],se=Math.sqrt(mse/n),q=jStat.tukey.inv(1-alpha,k,df);
+ let ord=[...Array(k).keys()];if(p.alpha)ord.sort((a,b)=>p.lab[f][a]<p.lab[f][b]?-1:1);
+ const rows=[];for(let a=0;a<k;a++)for(let b=a+1;b<k;b++){const i=ord[a],j=ord[b],d=means[j]-means[i],w=q*se;rows.push({pair:p.lab[f][j]+' − '+p.lab[f][i],d,lo:d-w,hi:d+w,p:1-jStat.tukey.cdf(Math.abs(d)/se,k,df)})}
+ return{rows,mse,df,means,n}}
+/* ---------- the nested example (Error(Classroom/AssessmentType)) ---------- */
+function nestedCalc(p,y){const a=[0,0,1,1],A=[],B=[],C=[];for(let c=0;c<4;c++)for(let b=0;b<3;b++){A.push(a[c]);B.push(b);C.push(c)}
+ const i2=A.map((v,i)=>[v,B[i]]),e2=allSS([2,3],i2,y),e1=allSS([4],C.map(c=>[c]),y),ssA=e2.SS[1],ssB=e2.SS[2],ssAB=e2.SS[3],ssWP=e1.SS[1];
+ const eA={ss:ssWP-ssA,df:3-1},eW={ss:e1.tot-ssWP-ssB-ssAB,df:11-3-2-2},ms=(s,d)=>s/d;
+ const FA=ms(ssA,1)/ms(eA.ss,eA.df),FB=ms(ssB,2)/ms(eW.ss,eW.df),FAB=ms(ssAB,2)/ms(eW.ss,eW.df);
+ const rows=[{stratum:'Error: Classroom',src:p.names[1],df:1,ss:ssA,ms:ssA,den:'Residuals (classroom)',F:FA,p:PF(FA,1,eA.df)},{stratum:'',src:'Residuals (classroom)',df:eA.df,ss:eA.ss,ms:eA.ss/eA.df,den:'',F:NaN,p:NaN,err:true},
+  {stratum:'Error: Classroom:AssessmentType',src:p.names[2],df:2,ss:ssB,ms:ssB/2,den:'Residuals (within)',F:FB,p:PF(FB,2,eW.df)},{stratum:'',src:p.names[1].split(' (')[0]+' × '+p.names[2].split(' (')[0],df:2,ss:ssAB,ms:ssAB/2,den:'Residuals (within)',F:FAB,p:PF(FAB,2,eW.df)},{stratum:'',src:'Residuals (within)',df:eW.df,ss:eW.ss,ms:eW.ss/eW.df,den:'',F:NaN,p:NaN,err:true}];
+ return{rows,e2}}
+/* ---------- R code shown for each problem ---------- */
+function rcodeBlk(p,y,mode){const f=(a)=>'c('+a.map(x=>'"'+x+'"').join(', ')+')',nf=p.sh.length,fx=p.sh.slice(1),R=p.sh[0],L=p.lab;
+ const eg=[];for(let i=nf-1;i>=0;i--)eg.push(`  ${p.sh[i]} = factor(${f(L[i])}, levels = ${f(L[i])})`);
+ const lines=['# Step 1: Create the data (last factor varies fastest)',`data <- expand.grid(`+'\n'+eg.join(',\n')+')',`data$${p.resp} <- c(${y.join(', ')})`,''];
+ const rhs=fx.join(' * ');
+ if(p.mode==='mixed'){lines.push('# Step 2: Balanced ANOVA for all sums of squares (random factors: '+p.sh.filter((_,i)=>p.rand[i]).join(', ')+')',`fit <- aov(${p.resp} ~ ${p.sh.join(' * ')}, data = data)`,'tab <- summary(fit)[[1]]','','# Step 3: F tests with the denominators given in the table above (Satterthwaite when more than one mean square)');return lines.join('\n')}
+ const yv=p.resp;
+ if(mode==='pooled'){lines.push('# Step 2: Split-plot ANOVA, whole plot = '+R+' x '+fx[0],`data$WP <- interaction(data$${R}, data$${fx[0]})`,`fit <- aov(${yv} ~ ${rhs} + Error(WP), data = data)`)}
+ else lines.push('# Step 2: Split-plot ANOVA, each effect against its own error term',`fit <- aov(${yv} ~ ${rhs} + Error(${R}/(${rhs})), data = data)`);
+ lines.push('','# Step 3: View ANOVA summary','summary(fit)','');
+ if(p.post.length){lines.push('# Step 4: Post-hoc test for the subplot factor(s) (fixed-effects model, as in your code)',`model_posthoc <- aov(${yv} ~ ${rhs}, data = data)`);p.post.forEach(i=>lines.push(`TukeyHSD(model_posthoc, "${p.sh[i]}")`))}
+ return lines.join('\n')}
+function rcodeNested(y){return `# Step 1: Create the data
+data <- data.frame(
+  Classroom = factor(rep(1:4, each = 3)),
+  TeachingMethod = factor(rep(c("Traditional", "Inquiry-Based"), each = 6)),
+  AssessmentType = factor(rep(c("Quiz", "Project", "Presentation"), times = 4)),
+  Score = c(${y.join(', ')})
+)
+
+# Step 2: Split-plot ANOVA
+splitplot_model <- aov(
+  Score ~ TeachingMethod * AssessmentType + Error(Classroom/AssessmentType),
+  data = data
+)
+
+# Step 3: View ANOVA summary
+summary(splitplot_model)
+
+# Step 4: Post-hoc Test for Assessment Type (Sub-Plot Factor)
+model_posthoc <- aov(Score ~ TeachingMethod * AssessmentType, data = data)
+TukeyHSD(model_posthoc, "AssessmentType")`}
+
+/* ---------- unreplicated 2^k split plots: effects by stratum ---------- */
+const A26=[-1,-1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,1,1,1,1,-1,-1,-1,-1,-1,-1,1,1,-1,-1,1,1,1,1],B26=[-1,-1,-1,-1,-1,-1,-1,-1,1,1,1,1,-1,-1,-1,-1,1,1,-1,-1,1,1,-1,-1,1,1,1,1,1,1,1,1],
+ C26=[1,1,-1,-1,-1,-1,1,1,-1,-1,-1,-1,1,1,1,1,1,1,-1,-1,1,1,-1,-1,1,1,1,1,-1,-1,-1,-1],D26=[-1,-1,-1,-1,1,1,1,1,1,1,-1,-1,1,1,-1,-1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1,1,1],
+ E26=Array.from({length:32},(_,i)=>i%2?1:-1),Y26=[37.6,43.5,41.2,38.2,56.8,56.2,47.5,43.2,25.6,33.0,55.8,62.9,13.3,23.7,47.2,44.8,49.5,48.2,5.0,18.1,11.3,23.9,48.6,57.0,48.7,44.4,47.2,54.6,53.5,51.3,41.8,37.8];
+const EF={
+ p1426:{ref:'Problem 14.26',title:'Plasma treatment of paper',pages:'p. 654, Table P14.4',desc:'A 2^5 factorial in a plasma process makes paper more receptive to ink. Factors A–D are hard to change, so the reactor is set at one of the A–D combinations and both paper types (E) are processed together. The response is the contact angle (lower is better wetting).',tasks:'Analyze the data and draw conclusions.',
+  cols:{A:A26,B:B26,C:C26,D:D26,E:E26},y:Y26,wp:['A','B','C','D'],terms:'ABCDE',sel:['A','D','AD','E','AE'],resp:'Contact angle',fac:'A = pressure, B = power, C = gas flow, D = gas type (Oxygen = −1, SiCl4 = +1), E = paper type (E1 = −1, E2 = +1)'},
+ ex143:{ref:'Example 14.3',title:'Plasma etching (fractional split plot)',pages:'pp. 642–643',desc:'Five factors affect uniformity in a single-wafer plasma etching process. A = electrode gap, B = gas flow and C = pressure are hard to change (whole plot). D = time and E = RF power are easy to change (subplot). A 2^(5−1) design with E = ABCD gives 16 runs in 8 whole plots, two subplots each.',tasks:'Find the two randomization levels, classify the effects by stratum, screen the effects, and explain why no independent error estimates exist when all effects are fitted.',
+  cols:{A:[-1,1,-1,1,-1,1,-1,1].flatMap(v=>[v,v]),B:[-1,-1,1,1,-1,-1,1,1].flatMap(v=>[v,v]),C:[-1,-1,-1,-1,1,1,1,1].flatMap(v=>[v,v]),D:[-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1,-1,1],E:[1,-1,-1,1,-1,1,1,-1,-1,1,1,-1,1,-1,-1,1]},
+  y:[40.85,41.07,35.67,51.15,41.80,37.01,91.09,48.67,40.32,43.34,62.46,38.08,31.99,41.03,70.31,81.03],wp:['A','B','C'],terms:'ABCD',sel:['A','B','AB','ABCD','BCD'],resp:'Uniformity',eqn:{ABCD:'E',BCD:'AE'},
+  alias:{A:'BCDE',B:'ACDE',C:'ABDE',D:'ABCE',AB:'CDE',AC:'BDE',AD:'BCE',BC:'ADE',BD:'ACE',CD:'ABE',ABC:'DE',ABD:'CE',ACD:'BE',BCD:'AE',ABCD:'E'},fac:'A = electrode gap, B = gas flow, C = pressure (whole plot); D = time, E = RF power = ABCD (subplot)'}};
+const subsets=s=>{const n=s.length,o=[];for(let m=1;m<(1<<n);m++)o.push(s.split('').filter((_,i)=>m>>i&1).join(''));return o.sort((a,b)=>a.length-b.length||(a<b?-1:1))};
+const col=(c,t)=>c[t[0]].map((_,i)=>t.split('').reduce((s,f)=>s*c[f][i],1));
+function effTable(P,y,terms){const N=y.length;return terms.map(t=>{const c=col(P.cols,t);return{t,eff:2/N*sum(c.map((v,i)=>v*y[i])),c}})}
+function wpKey(P,i){return P.wp.map(f=>P.cols[f][i]).join(',')}
+function lenth(v,al){const a=v.map(Math.abs),s0=1.5*med(a),pse=1.5*med(a.filter(x=>x<2.5*s0)),m=v.length,d=m/3;return{pse,df:d,ME:jStat.studentt.inv(1-al/2,d)*pse,SME:jStat.studentt.inv((1+Math.pow(1-al,1/m))/2,d)*pse}}
+function hn(effs,al,L){const w=420,h=250,pl=44,pb=34,pt=14,pr=12,s=[...effs].sort((a,b)=>Math.abs(a.eff)-Math.abs(b.eff)),m=s.length,q=s.map((_,i)=>jStat.normal.inv(.5+.5*(i+.5)/m,0,1)),mx=Math.max(...s.map(e=>Math.abs(e.eff)),1e-9)*1.08,qm=Math.max(...q)*1.05;
+ const X=v=>pl+v/qm*(w-pl-pr),Y=v=>h-pb-v/mx*(h-pb-pt);let g=`<svg viewBox="0 0 ${w} ${h}" style="max-width:${w}px;width:100%;background:#fff;border:1px solid #e1e9ee;border-radius:8px"><line x1="${pl}" y1="${h-pb}" x2="${w-pr}" y2="${h-pb}" stroke="#999"/><line x1="${pl}" y1="${pt}" x2="${pl}" y2="${h-pb}" stroke="#999"/>`;
+ const mline=L.ME;g+=`<line x1="${pl}" y1="${Y(mline)}" x2="${w-pr}" y2="${Y(mline)}" stroke="#d97706" stroke-dasharray="4 3"/><text x="${w-pr-2}" y="${Y(mline)-3}" font-size="10" text-anchor="end" fill="#d97706">ME</text>`;
+ s.forEach((e,i)=>{const big=Math.abs(e.eff)>L.ME;g+=`<circle cx="${X(q[i])}" cy="${Y(Math.abs(e.eff))}" r="3.6" fill="${big?'#b42318':'#147d92'}"/>`;if(i>=m-5)g+=`<text x="${X(q[i])-6}" y="${Y(Math.abs(e.eff))-5}" font-size="10" text-anchor="end">${e.t}</text>`});
+ g+=`<text x="${(w+pl)/2}" y="${h-6}" font-size="11" text-anchor="middle">Half-normal quantile</text><text x="12" y="${(h-pb)/2}" font-size="11" transform="rotate(-90 12 ${(h-pb)/2})" text-anchor="middle">|effect|</text></svg>`;return g}
+function effPage(id,st){const P=EF[id],y=P.y,N=y.length,terms=subsets(P.terms),al=st.alpha,T=effTable(P,y,terms),key=y.map((_,i)=>wpKey(P,i));
+ const isWP=T.map(e=>{const m={};let ok=true;e.c.forEach((v,i)=>{if(m[key[i]]===undefined)m[key[i]]=v;else if(m[key[i]]!==v)ok=false});return ok});
+ T.forEach((e,i)=>e.wp=isWP[i]);const WP=T.filter(e=>e.wp),SP=T.filter(e=>!e.wp);
+ const nm=e=>(P.alias&&P.alias[e.t]?e.t+' (= '+P.alias[e.t].split('').join('')+')':e.t);
+ let h=`<div class="card"><h2 style="font-size:20px">${esc(P.ref)} — ${esc(P.title)}</h2><p class="note">Split plot with 2-level factors · textbook pages ${esc(P.pages)}</p><p>${esc(P.desc)}</p><p class="note">${esc(P.fac)}</p><p class="note"><b>Tasks:</b> ${esc(P.tasks)}</p></div>`;
+ h+=pcard(1,'Data and design structure (response values are editable)',`<div style="max-height:320px;overflow:auto"><table><tr>${th(['Run',...'ABCDE'.split(''),'Whole plot',P.resp])}</tr>${y.map((v,i)=>`<tr><td>${i+1}</td>${'ABCDE'.split('').map(f=>`<td>${P.cols[f][i]>0?'+':'−'}</td>`).join('')}<td>${[...new Set(key)].indexOf(key[i])+1}</td><td><input type="number" step="any" value="${v}" data-ye="${i}" style="width:84px"></td></tr>`).join('')}</table></div><p>${N} runs in ${new Set(key).size} whole plots (${P.wp.join(', ')} are set once per whole plot). <button id="rs" type="button">Reset to the example data</button></p>`);
+ h+=pcard(2,'Effect estimates and their stratum',`<p>Each effect = 2 × coefficient = (2/N)·Σ(±1 · y). An effect belongs to the <b>whole-plot stratum</b> if its column is constant inside every whole plot, otherwise to the <b>subplot stratum</b>.</p><div style="max-height:340px;overflow:auto"><table><tr>${th(['Effect','Estimate','Stratum','SS'])}</tr>${[...T].sort((a,b)=>(b.wp-a.wp)||Math.abs(b.eff)-Math.abs(a.eff)).map(e=>`<tr><td>${nm(e)}</td><td>${f4(e.eff)}</td><td>${e.wp?'whole plot':'subplot'}</td><td>${f4(N*e.eff*e.eff/4)}</td></tr>`).join('')}</table></div><p class="note">Whole-plot stratum: ${WP.length} effects (${WP.length} df). Subplot stratum: ${SP.length} effects (${SP.length} df). When all of them are fitted no degrees of freedom remain for an independent error estimate in either stratum.</p>`);
+ const LW=lenth(WP.map(e=>e.eff),al),LS=lenth(SP.map(e=>e.eff),al);
+ const lt=(S,L)=>`<p class="m">PSE = ${f4(L.pse)} · ME = ${f4(L.ME)} · SME = ${f4(L.SME)} · df = ${L.df.toFixed(2)}</p>`+hn(S,al,L)+`<p>Beyond ME: <b>${S.filter(e=>Math.abs(e.eff)>L.ME).map(nm).join(', ')||'none'}</b>. Beyond SME: <b>${S.filter(e=>Math.abs(e.eff)>L.SME).map(nm).join(', ')||'none'}</b>.</p>`;
+ h+=`<div class="card"><h2><span>3</span>Half-normal plots and Lenth's method (separately for each stratum)</h2><input type="range" id="al" min="0.01" max="0.10" step="0.01" value="${al}" style="width:260px"> <b class="m">α = ${al.toFixed(2)}</b><div class="g"><div><h4>Whole-plot effects</h4>${lt(WP,LW)}</div><div><h4>Subplot effects</h4>${lt(SP,LS)}</div></div></div>`;
+ const sel=new Set(st.sel),selT=T.filter(e=>sel.has(e.t));
+ h+=pcard(4,'Reduced model by stratum (choose the effects to keep)',`<p>${[...T].sort((a,b)=>(b.wp-a.wp)||Math.abs(b.eff)-Math.abs(a.eff)).slice(0,12).map(e=>`<label style="margin-right:12px"><input type="checkbox" data-sel="${e.t}"${sel.has(e.t)?' checked':''}> ${nm(e)}</label>`).join('')}</p>`+(()=>{
+  const ssW=sum(WP.map(e=>N*e.eff**2/4)),ssS=sum(SP.map(e=>N*e.eff**2/4)),sw=selT.filter(e=>e.wp),ss_=selT.filter(e=>!e.wp),eW=ssW-sum(sw.map(e=>N*e.eff**2/4)),dW=WP.length-sw.length,eS=ssS-sum(ss_.map(e=>N*e.eff**2/4)),dS=SP.length-ss_.length;
+  const row=(e,E,d)=>{const ss=N*e.eff**2/4,F=ss/(E/d);return `<tr><td>${nm(e)}</td><td>1</td><td>${f4(ss)}</td><td>${f4(ss)}</td><td>${d>0?f4(F):'NA'}</td><td>${d>0?fp(PF(F,1,d)):''}</td></tr>`};
+  return `<table><tr>${th(['Source','df','SS','MS','F','p-value'])}</tr><tr><td colspan="6" style="text-align:left"><b>Whole-plot stratum</b></td></tr>${sw.map(e=>row(e,eW,dW)).join('')}<tr><td>Whole-plot error</td><td>${dW}</td><td>${f4(eW)}</td><td>${dW>0?f4(eW/dW):'NA'}</td><td></td><td></td></tr><tr><td colspan="6" style="text-align:left"><b>Subplot stratum</b></td></tr>${ss_.map(e=>row(e,eS,dS)).join('')}<tr><td>Subplot error</td><td>${dS}</td><td>${f4(eS)}</td><td>${dS>0?f4(eS/dS):'NA'}</td><td></td><td></td></tr></table><p class="note">The whole-plot error pools the unselected whole-plot effects and the subplot error pools the unselected subplot effects.</p>`})());
+ const eq=t=>(P.eqn&&P.eqn[t])||t,b0=mean(y);
+ const fit=selT.map(e=>({n:eq(e.t),b:e.eff/2}));
+ const fac=[...new Set(fit.flatMap(f=>f.n.split('')))].sort(),combos=tuples(fac.map(()=>2)).map(t=>{const x={};fac.forEach((f,i)=>x[f]=t[i]?1:-1);return{x,pr:b0+sum(fit.map(f=>f.b*f.n.split('').reduce((s,c)=>s*x[c],1)))}}).sort((a,b)=>a.pr-b.pr);
+ h+=pcard(5,'Fitted equation (±1 coding) and predicted values',`<p class="m">ŷ = ${f4(b0)}${fit.map(f=>(f.b<0?' − ':' + ')+f4(Math.abs(f.b))+' '+f.n).join('')}</p><table><tr>${th([...fac,'Predicted '+P.resp])}</tr>${combos.slice(0,8).map(c=>`<tr>${fac.map(f=>`<td>${c.x[f]>0?'+':'−'}</td>`).join('')}<td>${f2(c.pr)}</td></tr>`).join('')}</table><p class="note">Lowest predicted values are listed first (${combos.length} combinations of the factors in the model, first 8 shown).</p>`);
+ h+=pcard('R','R code',`<div style="position:relative"><button class="cb" type="button" id="cpb">Copy</button><pre class="code" id="rcode">${esc(effCode(id,P,y))}</pre></div>`);
+ return h}
+const f2=x=>x.toFixed(2);
+function effCode(id,P,y){const c=P.cols;return `# Step 1: data (coded -1/+1)
+${Object.keys(c).map(f=>`${f} <- c(${c[f].join(',')})`).join('\n')}
+y <- c(${y.join(', ')})
+d <- data.frame(${Object.keys(c).join(', ')}, y)
+d$WP <- factor(interaction(${P.wp.map(f=>'d$'+f).join(', ')}, drop = TRUE))
+
+# Step 2: effects (2 x coefficient) from the saturated +/-1 model
+m <- lm(y ~ ${id==='ex143'?'A*B*C*D':'A*B*C*D*E'}, data = d)
+eff <- 2 * coef(m)[-1]; names(eff) <- gsub(":", "", names(eff))
+
+# Step 3: reduced model with separate error strata
+${id==='ex143'?'fit <- aov(y ~ A*B + E + A:E + Error(WP), data = transform(d, A = factor(A), B = factor(B), E = factor(E)))':'for (v in c("A","D","E")) d[[v]] <- factor(d[[v]])\nfit <- aov(y ~ A*D + E + A:E + Error(WP), data = d)'}
+summary(fit)`}
+/* half fraction */
+function halfPage(st){const P=EF.p1426,al=st.alpha,N=32,full=P.y;const keep=full.map((_,i)=>'ABCDE'.split('').reduce((s,f)=>s*P.cols[f][i],1)===1),idx=[...full.keys()].filter(i=>keep[i]);
+ const Ph={cols:Object.fromEntries(Object.keys(P.cols).map(f=>[f,idx.map(i=>P.cols[f][i])])),y:idx.map(i=>full[i])};
+ const T15=[...'ABCDE'.split(''),...subsets('ABCDE').filter(s=>s.length===2)],Th=effTable(Ph,Ph.y,T15),Tf=effTable({cols:P.cols},full,subsets('ABCDE')),fe=Object.fromEntries(Tf.map(e=>[e.t,e.eff])),comp=t=>'ABCDE'.split('').filter(c=>!t.includes(c)).join('');
+ const L=lenth(Th.map(e=>e.eff),al);
+ let h=`<div class="card"><h2 style="font-size:20px">Problem 14.27 — Principal half fraction</h2><p class="note">2^(5−1) split plot · textbook page p. 654</p><p>Reconsider Problem 14.26 with a 2^(5−1) design. Set up the principal fraction (I = ABCDE), take the responses from the full factorial, analyze the data and compare with Problem 14.26.</p><p class="note"><b>Tasks:</b> Select the principal half fraction and see which conclusions agree with the full design.</p></div>`;
+ h+=pcard(1,'Principal half fraction I = ABCDE (E = ABCD)',`<p>Runs with A·B·C·D·E = +1 are kept: ${idx.length} of 32 runs, ${new Set(idx.map(i=>wpKey(P,i))).size} whole plots, so every whole plot has one observation.</p><div style="max-height:280px;overflow:auto"><table><tr>${th(['Run (full table)',...'ABCDE'.split(''),'Contact angle'])}</tr>${idx.map(i=>`<tr><td>${i+1}</td>${'ABCDE'.split('').map(f=>`<td>${P.cols[f][i]>0?'+':'−'}</td>`).join('')}<td>${full[i]}</td></tr>`).join('')}</table></div>`);
+ h+=pcard(2,'Alias structure and effect estimates',`<table><tr>${th(['Effect','Alias','Half-fraction estimate','Full-design effect','Full-design alias','Sum (full)'])}</tr>${Th.map(e=>`<tr><td>${e.t}</td><td>${comp(e.t)}</td><td>${f4(e.eff)}</td><td>${f4(fe[e.t])}</td><td>${f4(fe[comp(e.t)])}</td><td>${f4(fe[e.t]+fe[comp(e.t)])}</td></tr>`).join('')}</table><p class="note">Each half-fraction estimate equals the effect plus its alias in the full design (last column).</p>`);
+ h+=`<div class="card"><h2><span>3</span>Half-normal plot and Lenth's method (15 contrasts)</h2><input type="range" id="al" min="0.01" max="0.10" step="0.01" value="${al}" style="width:260px"> <b class="m">α = ${al.toFixed(2)}</b><p class="m">PSE = ${f4(L.pse)} · ME = ${f4(L.ME)} · SME = ${f4(L.SME)} · df = ${L.df.toFixed(2)}</p>${hn(Th,al,L)}<p>Beyond ME: <b>${Th.filter(e=>Math.abs(e.eff)>L.ME).map(e=>e.t).join(', ')||'none'}</b>. Beyond SME: <b>${Th.filter(e=>Math.abs(e.eff)>L.SME).map(e=>e.t).join(', ')||'none'}</b>.</p></div>`;
+ h+=pcard(4,'Leading effects: full 2^5 design against the half fraction',`<table><tr>${th(['Effect','Full 2^5','Half 2^(5−1)'])}</tr>${['A','D','AD','E','AE'].map(t=>`<tr><td>${t}</td><td>${f4(fe[t])}</td><td>${f4(Th.find(e=>e.t===t).eff)}</td></tr>`).join('')}</table>`);
+ return h+`<div class="card"><h2><span>R</span>Data used</h2><p class="note">The responses come from the full 2^5 factorial of Problem 14.26 (edit them there).</p></div>`}
+
+/* ---------- design calculators and concept problems ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuf=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function ex144(st){const r=st.r,a=st.a,b=st.b,c=st.c,rows=[];const dfS=n=>n-1;
+ const L={T:a,D:b,W:c},sets=[['T'],['D'],['W'],['T','D'],['T','W'],['D','W'],['T','D','W']];
+ sets.forEach(s=>{const d=s.reduce((x,f)=>x*(L[f]-1),1);rows.push([s.join(' × '),d,'R × '+s.join(' × '),(r-1)*d])});
+ const tot=r*a*b*c-1,chk=(r-1)+sum(rows.map(x=>x[1]+x[3]));
+ return pcard(1,'Design levels and degrees of freedom',`<p>Block = day (R), whole plot = technician (T), subplot = dosage (D), sub-subplot = wall thickness (W). Change the numbers to see the strata.</p><p>${[['r','Blocks (days)'],['a','Technicians'],['b','Dosages'],['c','Wall thicknesses']].map(([k,l])=>`${l}: <input type="number" min="2" max="10" value="${st[k]}" data-ci="${k}" style="width:60px"> `).join('')}</p><table><tr>${th(['Level','Unit','Number','Randomized'])}</tr><tr><td>Block</td><td>Day (replicate) R</td><td>${r}</td><td>–</td></tr><tr><td>Whole plot</td><td>Technician T within day</td><td>${a} per day</td><td>order of technicians</td></tr><tr><td>Subplot</td><td>Dosage D within technician and day</td><td>${b} per technician</td><td>order of dosages</td></tr><tr><td>Sub-subplot</td><td>Wall thickness W within dosage</td><td>${c} per dosage</td><td>order of thicknesses</td></tr></table>`)
+ +pcard(2,'Degrees of freedom: one error term for every effect',`<table><tr>${th(['Effect','df','Tested against','Error df'])}</tr><tr><td>R (blocks)</td><td>${r-1}</td><td>–</td><td></td></tr>${rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${tot}</b></td><td></td><td>${chk===tot?'sum of df agrees':''}</td></tr></table><p class="note">Number of runs = ${r} × ${a} × ${b} × ${c} = ${r*a*b*c}.</p>`)}
+function p1424(st){const a=st.a,al=.05,rs=[2,3,4,5,6,7,8],tg=st.tg;
+ return pcard(1,'Degrees of freedom for the technician test',`<p>Number of technicians a = <input type="number" min="2" max="10" value="${a}" data-ci="a" style="width:60px">. With r blocks the technician effect has a − 1 = ${a-1} df and the whole-plot error R × T has (r − 1)(a − 1) df.</p><table><tr>${th(['Blocks r','Numerator df','Whole-plot error df','F critical (5%)'])}</tr>${rs.map(r=>`<tr><td>${r}</td><td>${a-1}</td><td>${(r-1)*(a-1)}</td><td>${f3(jStat.centralF.inv(.95,a-1,(r-1)*(a-1)))}</td></tr>`).join('')}</table>`)
+ +pcard(2,'Smallest number of blocks for a target error df',`<p>Target error df: <input type="number" min="1" max="60" value="${tg}" data-ci="tg" style="width:70px"></p><div class="dec n">r = ⌈${tg} / ${a-1}⌉ + 1 = <b>${Math.ceil(tg/(a-1))+1} blocks</b> gives ${(Math.ceil(tg/(a-1)))*(a-1)} error df.</div><p class="note">A common aim is at least 10 df for the whole-plot error. With four technicians that needs r = ${Math.ceil(10/3)+1} blocks (12 df).</p>`)}
+function p1425(st){const r=mulberry(st.seed),trt=[];for(let t=1;t<=3;t++)for(let d=1;d<=3;d++)for(let w=1;w<=4;w++)trt.push({t,d,w});const lab=x=>`T${x.t}D${x.d}W${x.w}`;
+ const ssp=[];shuf([1,2,3],r).forEach(t=>shuf([1,2,3],r).forEach(d=>shuf([1,2,3,4],r).forEach(w=>ssp.push({t,d,w}))));
+ const sp=[];shuf([1,2,3],r).forEach(t=>shuf(trt.filter(x=>x.t===t),r).forEach(x=>sp.push(x)));
+ const rb=shuf(trt,r),cr=shuf(trt,r);
+ const tb=(rows)=>`<table style="font-size:12.5px"><tr>${rows.map((_,i)=>`<th>${i+1}</th>`).join('')}</tr><tr>${rows.map(x=>`<td style="text-align:center">${lab(x)}</td>`).join('')}</tr></table>`;
+ const cut=(rows)=>{const o=[];for(let i=0;i<rows.length;i+=12)o.push(tb(rows.slice(i,i+12)));return o.join('')};
+ return pcard(1,'Random order for day 1 of Example 14.4',`<p>Random seed: <input type="number" value="${st.seed}" data-ci="seed" style="width:80px"> <button type="button" id="newseed">New random order</button></p><p>A treatment is written T<i>i</i>D<i>j</i>W<i>k</i> (technician i, dosage j, wall thickness k). The 36 runs of one day are shown in run order.</p>`)
+ +pcard(2,'(a) Split-split plot',`<p>Randomize at each level: the order of technicians, then the order of dosages inside each technician, then the order of wall thicknesses inside each dosage.</p>${cut(ssp)}`)
+ +pcard(3,'(b) Split plot',`<p>Technician is the whole plot; the 12 dosage × thickness combinations are randomized freely inside each technician.</p>${cut(sp)}`)
+ +pcard(4,'(c) Factorial in a randomized block',`<p>Day is the block; all 36 treatment combinations are shuffled within the day.</p>${cut(rb)}`)
+ +pcard(5,'(d) Completely randomized factorial',`<p>All runs (4 replicates × 36 = 144) are shuffled in one random order; the first 36 are shown.</p>${cut(cr)}`)
+ +pcard(6,'Randomization restrictions of each scheme',`<table><tr>${th(['Design','Randomization levels','Error terms in the ANOVA'])}</tr><tr><td>(a) split-split plot</td><td>3</td><td>R×T, R×D, R×T×D, R×W, … (one per stratum)</td></tr><tr><td>(b) split plot</td><td>2</td><td>R×T and a subplot error</td></tr><tr><td>(c) RCBD factorial</td><td>1</td><td>one error (R × treatments)</td></tr><tr><td>(d) CRD factorial</td><td>1</td><td>one error</td></tr></table>`)}
+function tfPage(st){const S=SP.sec144,y=S.y,C=setup(S,y),E=C.E,ms=m=>E.SS[m]/E.DF[m],N=y.length;
+ const pr=[['14.4 paper',SP.sec144],['14.19 steel',SP.p1419],['14.20 paint',SP.p1420],['14.22 absorption',SP.p1422]].map(([n,p])=>{const c=setup(p,p.y),e=c.E;return[n,e.SS[3]/e.DF[3],e.SS[4|1]/e.DF[4|1]]});
+ const wp=pr.map(r=>r[1]),sp=pr.map(r=>r[2]);
+ let ssE=E.tot,dfE=N-1;fixedMasks(C.nf).forEach(m=>{ssE-=E.SS[m];dfE-=E.DF[m]});
+ const Ft=ms(4)/(E.SS[5]/E.DF[5]),FtCRD=ms(4)/(ssE/dfE),pIntSP=PF(ms(6)/ms(7),E.DF[6],E.DF[7]),pIntCRD=PF(ms(6)/(ssE/dfE),E.DF[6],dfE);
+ const q=[['14.32','False','The method × temperature interaction is in the subplot stratum (Error: R:M:Temp). It is tested against the subplot error R×M×Temp, not against the whole-plot error R×M.'],
+ ['14.33','True','A large unit can receive one treatment and then be divided so another factor can vary within it (a pulp batch split into samples). The decisive feature is the restricted randomization, with physical size being a common reason.'],
+ ['14.34','True (usually)','In all four analyses the whole-plot error mean square is larger than the first subplot error mean square (ratios in the table). The ratio is only about 1 for the steel data, so the rule is a tendency, not a law.'],
+ ['14.35','True','Analyzed as an ordinary factorial, the paper data have an error mean square of '+f3(ssE/dfE)+' on '+dfE+' df, against '+f3(E.SS[5]/E.DF[5])+' on '+E.DF[5]+' df for temperature in the split-plot analysis. The temperature F falls from '+f3(Ft)+' to '+f3(FtCRD)+' and the interaction p-value is '+f3(pIntCRD)+' instead of '+f3(pIntSP)+'.'],
+ ['14.36','False','The whole-plot factor is usually harder or more expensive to change, so it is changed only between groups of subplots (in the steel experiment the oven temperature is changed between loads, and the time varies inside a load).']];
+ return `<div class="card"><h2 style="font-size:20px">Problems 14.32–14.36 — Split-plot concepts (true or false)</h2><p class="note">textbook page p. 655</p><p>Five true or false statements about split-plot designs. The numbers below are computed from the data of this chapter.</p></div>`
+ +pcard(1,'Answers',`<table><tr>${th(['Problem','Answer','Reason'])}</tr>${q.map(x=>`<tr><td>${x[0]}</td><td><b>${x[1]}</b></td><td style="text-align:left">${x[2]}</td></tr>`).join('')}</table>`)
+ +pcard(2,'Problem 14.34: whole-plot error against first subplot error',`<table><tr>${th(['Experiment','Whole-plot error MS','Subplot error MS','Ratio'])}</tr>${pr.map(r=>`<tr><td>${r[0]}</td><td>${f3(r[1])}</td><td>${f3(r[2])}</td><td>${f3(r[1]/r[2])}</td></tr>`).join('')}</table>`)}
+
+/* ---------- page for blocked / nested split plots ---------- */
+function blkPage(id,st){const p=SP[id],y=st.y,nested=p.kind==='nested',al=st.alpha,two=!nested&&p.sh.length===3&&p.mode==='sep';
+ const L=p.lab.map(a=>a.length);let h=`<div class="card"><h2 style="font-size:20px">${esc(p.ref)} — ${esc(p.title)}</h2><p class="note">${nested?'Split plot with classrooms nested in teaching methods':p.mode==='mixed'?'Split plot with random effects (restricted mixed model)':'Split plot with replicates (blocks)'} · textbook pages ${esc(p.pages)}${nested?'':` · <a href="textbook%20chapter%2014.html#${tbid(id)}">textbook solution</a>`}</p><p>${esc(p.desc)}</p><p class="note"><b>Tasks:</b> ${esc(p.tasks)}</p><p class="note">${p.names.map((n,i)=>`<b>${esc(n)}</b>: ${p.lab[i].join(', ')}`).join(' · ')}</p></div>`;
+ /* step 1 data */
+ const tup=nested?[...Array(12).keys()].map(i=>[i/3|0,[0,0,1,1][i/3|0],i%3]):tuples(L),cols=nested?[p.names[0],p.names[1].split(' (')[0],p.names[2].split(' (')[0]]:p.names.map(n=>n.split(' (')[0]);
+ h+=pcard(1,'Create the data (response values are editable)',`<div style="max-height:340px;overflow:auto"><table><tr>${th([...cols,p.resp])}</tr>${tup.map((t,i)=>`<tr>${(nested?[p.lab[0][t[0]],p.lab[1][t[1]],p.lab[2][t[2]]]:t.map((v,f)=>p.lab[f][v])).map(x=>`<td>${x}</td>`).join('')}<td><input type="number" step="any" value="${y[i]}" data-yb="${i}" style="width:84px"></td></tr>`).join('')}</table></div><p>${y.length} observations. <button id="rs" type="button">Reset to the example data</button></p>`);
+ let post=null,body='',interp='';
+ if(nested){const C=nestedCalc(p,y);
+  h+=pcard(2,'Split-plot ANOVA: Score ~ TeachingMethod * AssessmentType + Error(Classroom/AssessmentType)',`<p>Whole-plot stratum: teaching method is tested against classrooms within methods. Subplot stratum: assessment type and the interaction are tested against the within-classroom residual.</p>`);
+  h+=`<div class="card"><h2><span>3</span>ANOVA summary</h2>${al_(al)}${rowsHTML(C.rows,al)}</div>`;
+  const S2={L:[2,3],E:C.e2,nf:2};p.sh=['X','A','B'];const pp=Object.assign({},p,{sh:['X','A','B'],lab:[[],p.lab[1],p.lab[2]]});
+  post=[{f:1,tk:tukeyN(p,y,al)}];interp=interpRows(C.rows,al,p)}
+ else if(p.mode==='mixed'){const S=setup(p,y),E=S.E,tn=Object.keys(S.map).sort((a,b)=>pc(S.map[a])-pc(S.map[b])||S.map[a]-S.map[b]);
+  h+=pcard(2,'Balanced ANOVA: all sums of squares',`<table><tr>${th(['Source','Df','Sum Sq','Mean Sq'])}</tr>${tn.map(n=>`<tr><td>${n}</td><td>${E.DF[S.map[n]]}</td><td>${f4(E.SS[S.map[n]])}</td><td>${f4(E.SS[S.map[n]]/E.DF[S.map[n]])}</td></tr>`).join('')}</table><p class="note">Sums of squares and df do not depend on which factors are random.</p>`);
+  const R=mixedRows(p,S);
+  h+=`<div class="card"><h2><span>3</span>Restricted mixed-model F tests</h2>${al_(al)}<table><tr>${th(['Source','df','MS','Denominator','Denominator MS','df2','F','p-value','Decision'])}</tr>${R.map(r=>`<tr><td>${r.n}</td><td>${r.df}</td><td>${f4(r.ms)}</td><td style="text-align:left">${r.den}${r.sat?' (Satterthwaite)':''}</td><td>${f4(r.dm)}</td><td>${r.df2.toFixed(r.sat?3:0)}</td><td>${f3(r.F)}</td><td>${fp(r.p)}</td><td>${r.p<al?'<span class="tag bad">significant</span>':'<span class="tag ok">not significant</span>'}</td></tr>`).join('')}</table></div>`;
+  if(p.vc){const ms=n=>E.SS[S.map[n]]/E.DF[S.map[n]];h+=pcard(4,'Variance components (ANOVA estimators)',`<table><tr>${th(['Component','Estimate'])}</tr><tr><td>σ²(Mix)</td><td>${f4((ms('Mix')-ms('Day:Mix'))/(3*3))}</td></tr><tr><td>σ²(Day)</td><td>${f4((ms('Day')-ms('Day:Mix'))/(4*3))}</td></tr><tr><td>σ²(error) = MS(Day:Mix:Method)</td><td>${f4(ms('Day:Mix:Method'))}</td></tr></table>`)}
+  interp=R.filter(r=>r.p<al).map(r=>r.n).join(', ');interp=`<div class="dec ${interp?'':'n'}">At α = ${al.toFixed(2)}: ${interp?'significant: <b>'+interp+'</b>.':'none of the effects is significant.'}</div>`}
+ else{const S=setup(p,y),mode=two?st.mode:'sep',rows=anovaRows(p,S,al,mode);
+  h+=pcard(2,'Split-plot model',`<p class="m">aov(${p.resp} ~ ${p.sh.slice(1).join(' * ')} + ${mode==='pooled'?'Error(WP)':'Error('+p.sh[0]+'/('+p.sh.slice(1).join(' * ')+'))'}, data = data)</p>${two?`<p>Error structure: <select id="md"><option value="sep"${mode==='sep'?' selected':''}>each effect against its own error (Montgomery)</option><option value="pooled"${mode==='pooled'?' selected':''}>whole-plot error and one pooled subplot error</option></select></p>`:''}<p class="note">${mode==='pooled'?'Whole plot = '+p.sh[0]+' × '+p.sh[1]+'. Whole-plot error = '+p.sh[0]+' × '+p.sh[1]+'; the subplot terms are tested against the pooled '+p.sh[0]+' × '+p.sh[2]+' and '+p.sh[0]+' × '+p.sh[1]+' × '+p.sh[2]+' terms.':'Each effect is tested against its interaction with the block factor '+p.sh[0]+'.'}</p>`);
+  h+=`<div class="card"><h2><span>3</span>ANOVA summary by stratum</h2>${al_(al)}${rowsHTML(rows,al)}</div>`;
+  post=p.post.map(f=>({f,tk:tukey(p,S,y,f,al)}));interp=interpRows(rows,al,p)}
+ if(post&&post.length){h+=pcard(4,'Post-hoc test for the subplot factor (Tukey HSD, fixed-effects model as in the R code)',post.map(o=>{const t=o.tk,nm=nested?p.names[2].split(' (')[0]:p.names[o.f].split(' (')[0];return `<h4>${nm}</h4><p class="note">MSE = ${f4(t.mse)} on ${t.df} df; ${t.n} observations per mean.</p><table><tr>${th([nm,'Mean'])}</tr>${t.means.map((m,i)=>`<tr><td>${(nested?p.lab[2]:p.lab[o.f])[i]}</td><td>${f3(m)}</td></tr>`).join('')}</table><table><tr>${th(['Comparison','diff','lwr','upr','p adj','Decision'])}</tr>${t.rows.map(r=>`<tr><td>${r.pair}</td><td>${f3(r.d)}</td><td>${f3(r.lo)}</td><td>${f3(r.hi)}</td><td>${fp(r.p)}</td><td>${r.p<al?'<span class="tag bad">different</span>':'<span class="tag ok">not different</span>'}</td></tr>`).join('')}</table>`}).join('')+`<p class="note">This follows your code: the fixed-effects model ignores the error strata, so its error mean square is a pooled value.</p>`)}
+ h+=pcard(5,'Interpretation',interp);
+ const code=nested?rcodeNested(y):rcodeBlk(Object.assign({},p,{rand:p.rand}),y,two?st.mode:'sep');
+ h+=pcard('R','R code for this problem',`<div style="position:relative"><button class="cb" type="button" id="cpb">Copy</button><pre class="code" id="rcode">${esc(code)}</pre></div>`);return h}
+const al_=al=>`<input type="range" id="al" min="0.01" max="0.10" step="0.01" value="${al}" style="width:260px"> <b class="m">α = ${al.toFixed(2)}</b>`;
+function rowsHTML(rows,al){return `<table><tr>${th(['Stratum / source','Df','Sum Sq','Mean Sq','Denominator','F value','Pr(>F)','Decision'])}</tr>${rows.map(r=>`<tr${r.err?' style="color:#5b6773"':''}><td>${r.stratum&&!r.note?'<span class="note">'+esc(r.stratum)+'</span> ':''}${esc(r.src)}</td><td>${r.df}</td><td>${f4(r.ss)}</td><td>${f4(r.ms)}</td><td style="text-align:left">${r.den||''}</td><td>${Number.isFinite(r.F)?f3(r.F):''}</td><td>${fp(r.p)}</td><td>${Number.isFinite(r.p)?(r.p<al?'<span class="tag bad">significant</span>':'<span class="tag ok">not significant</span>'):''}</td></tr>`).join('')}</table>`}
+function interpRows(rows,al,p){const sig=rows.filter(r=>Number.isFinite(r.p)&&r.p<al).map(r=>r.src),ns=rows.filter(r=>Number.isFinite(r.p)&&r.p>=al).map(r=>r.src);
+ return `<div class="dec ${sig.length?'':'n'}">At α = ${al.toFixed(2)}: ${sig.length?'significant: <b>'+sig.join(', ')+'</b>':'no effect is significant'}${ns.length?'; not significant: '+ns.join(', '):''}.</div>`}
+function tukeyN(p,y,al){const e2=nestedCalc(p,y).e2,ssFix=y.reduce((a,v)=>a+v*v,0)-Math.pow(sum(y),2)/12-e2.SS[1]-e2.SS[2]-e2.SS[3],df=12-1-1-2-2,mse=ssFix/df,k=3,n=4,se=Math.sqrt(mse/n),q=jStat.tukey.inv(1-al,k,df);
+ const means=[0,1,2].map(b=>mean(y.filter((_,i)=>i%3===b))),ord=[0,1,2].sort((a,b)=>p.lab[2][a]<p.lab[2][b]?-1:1),rows=[];
+ for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){const i=ord[a],j=ord[b],d=means[j]-means[i],w=q*se;rows.push({pair:p.lab[2][j]+' − '+p.lab[2][i],d,lo:d-w,hi:d+w,p:1-jStat.tukey.cdf(Math.abs(d)/se,k,df)})}
+ return{rows,mse,df,means,n}}
+const tbid=id=>({sec144:'c14_section_14_4',p1419:'c14_problem_14_19',p1420:'c14_problem_14_20',p1421:'c14_problem_14_21',p1422:'c14_problem_14_22',p1423:'c14_problem_14_23'}[id]);
+/* ---------- registry and page ---------- */
+SP.p1421.rand=[true,true,false];SP.p1423.rand=[true,true,false,false];
+const LIST=[['ex','Example — Teaching methods × assessment types (your R code)'],['sec144','Section 14.4 — Paper tensile strength'],['ex143','Example 14.3 — Plasma etching (fractional split plot)'],['ex144','Example 14.4 — Antibiotic absorption (design and df)'],['p1419','Problem 14.19 — Normalized steel'],['p1420','Problem 14.20 — Pigment dispersion in paint'],['p1421','Problem 14.21 — Pigment mixes as random effects'],['p1422','Problem 14.22 — Absorption time (split-split plot)'],['p1423','Problem 14.23 — Technicians as random effects'],['p1424','Problem 14.24 — Number of blocks'],['p1425','Problem 14.25 — Four randomization schemes'],['p1426','Problem 14.26 — Plasma treatment of paper'],['p1427','Problem 14.27 — Principal half fraction'],['p1432','Problems 14.32–14.36 — Split-plot concepts']];
+let cur;
+function init(){const p=$('pb');LIST.forEach(x=>p.add(new Option(x[1],x[0])));
+ $('ch').innerHTML='';[['2','Chapter 2 · Simple comparisons'],['3','Chapter 3 · Single-factor (ANOVA)'],['4','Chapter 4 · Blocking designs'],['5','Chapter 5 · Factorial designs'],['6','Chapter 6 · 2^k factorial designs'],['7','Chapter 7 · Confounded 2^k designs'],['14','Chapter 14 · Split-plot designs']].forEach(x=>$('ch').add(new Option(x[1],'chapter%20'+x[0]+'.html')));$('ch').add(new Option('Upload your own data','upload%20solver.html'));$('ch').value='chapter%2014.html';$('ch').onchange=()=>{location.href=$('ch').value};
+ p.onchange=()=>pick(p.value);const h=decodeURIComponent(location.hash.slice(1));pick(LIST.some(x=>x[0]===h)?h:'ex');addEventListener('hashchange',()=>{const g=decodeURIComponent(location.hash.slice(1));if(LIST.some(x=>x[0]===g)&&g!==cur.id)pick(g)})}
+function pick(id){$('pb').value=id;try{history.replaceState(null,'','#'+id)}catch(e){}
+ cur={id,alpha:.05,mode:'sep',sel:EF[id]?[...EF[id].sel]:null,y:SP[id]?[...SP[id].y]:EF[id]?[...EF[id].y]:null,r:4,a:3,b:3,c:4,tg:9,seed:14};if(id==='p1424')cur.a=4;run()}
+function run(){const id=cur.id,o=$('main');
+ if(SP[id])o.innerHTML=blkPage(id,cur);else if(id==='p1426'||id==='ex143'){o.innerHTML=effPage(id,cur)}else if(id==='p1427')o.innerHTML=halfPage(cur);else if(id==='ex144')o.innerHTML=`<div class="card"><h2 style="font-size:20px">Example 14.4 — Antibiotic absorption (split-split plot)</h2><p class="note">textbook pages pp. 646–647</p><p>Absorption time of antibiotic capsules is studied with three technicians, three dosage strengths and four capsule wall thicknesses. Each of 4 days is a replicate (block). Within a day each technician receives a unit of antibiotic, tests the three dosages one after another, and tests all four wall thicknesses at each dosage. The design has two randomization restrictions, so it is a split-split-plot design.</p><p class="note"><b>Tasks:</b> Describe the design levels, the layout and the error strata.</p></div>`+ex144(cur);
+ else if(id==='p1424')o.innerHTML=`<div class="card"><h2 style="font-size:20px">Problem 14.24 — Number of blocks</h2><p class="note">textbook page p. 654</p><p>Suppose that in Problem 14.22 four technicians had been used. Assuming all factors are fixed, how many blocks should be run to obtain an adequate number of degrees of freedom for the test of technician differences?</p></div>`+p1424(cur);
+ else if(id==='p1425')o.innerHTML=`<div class="card"><h2 style="font-size:20px">Problem 14.25 — Four randomization schemes</h2><p class="note">textbook page p. 654</p><p>Consider the experiment of Example 14.4. Demonstrate how the run order would be determined if it were run as (a) a split-split plot, (b) a split plot, (c) a factorial in a randomized block and (d) a completely randomized factorial.</p></div>`+p1425(cur);
+ else if(id==='p1432')o.innerHTML=tfPage(cur);
+ wire()}
+function wire(){document.querySelectorAll('input[data-yb]').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){cur.y[+i.dataset.yb]=v;run()}});
+ document.querySelectorAll('input[data-ye]').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v)){cur.y[+i.dataset.ye]=v;run()}});
+ document.querySelectorAll('input[data-sel]').forEach(i=>i.onchange=()=>{const s=new Set(cur.sel);i.checked?s.add(i.dataset.sel):s.delete(i.dataset.sel);cur.sel=[...s];run()});
+ document.querySelectorAll('input[data-ci]').forEach(i=>i.onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>0){cur[i.dataset.ci]=Math.round(v);run()}});
+ const rs=$('rs');if(rs)rs.onclick=()=>{cur.y=SP[cur.id]?[...SP[cur.id].y]:[...EF[cur.id].y];run()};
+ const al=$('al');if(al)al.oninput=e=>{cur.alpha=+e.target.value;run()};const md=$('md');if(md)md.onchange=e=>{cur.mode=e.target.value;run()};
+ const ns=$('newseed');if(ns)ns.onclick=()=>{cur.seed=Math.floor(Math.random()*99999);run()};
+ const cb=$('cpb');if(cb)cb.onclick=()=>{try{navigator.clipboard.writeText($('rcode').textContent);cb.textContent='Copied'}catch(e){}}}
+init();
+
+</script><script src="nav.js"></script></body></html>

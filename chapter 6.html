@@ -219,7 +219,7 @@ const tbid=ref=>'c6_'+ref.replace(/[^A-Za-z0-9]+/g,'_').toLowerCase();
 const TF={none:x=>x,ln:Math.log,sqrt:Math.sqrt,inv:x=>1/x},TFN={none:'none',ln:'natural log',sqrt:'square root',inv:'reciprocal (1/y)'};
 let cur;
 function init(){const p=$('pb');Object.keys(P).forEach(id=>p.add(new Option(P[id].ref+' — '+P[id].title,id)));
- $('ch').innerHTML='';[['2','Chapter 2 · Simple comparisons'],['3','Chapter 3 · Single-factor (ANOVA)'],['4','Chapter 4 · Blocking designs'],['5','Chapter 5 · Factorial designs'],['6','Chapter 6 · 2^k factorial designs']].forEach(x=>$('ch').add(new Option(x[1],'chapter%20'+x[0]+'.html')));$('ch').add(new Option('Upload your own data','upload%20solver.html'));$('ch').value='chapter%206.html';$('ch').onchange=()=>{location.href=$('ch').value};
+ $('ch').innerHTML='';[['2','Chapter 2 · Simple comparisons'],['3','Chapter 3 · Single-factor (ANOVA)'],['4','Chapter 4 · Blocking designs'],['5','Chapter 5 · Factorial designs'],['6','Chapter 6 · 2^k factorial designs'],['7','Chapter 7 · Confounded 2^k designs'],['14','Chapter 14 · Split-plot designs']].forEach(x=>$('ch').add(new Option(x[1],'chapter%20'+x[0]+'.html')));$('ch').add(new Option('Upload your own data','upload%20solver.html'));$('ch').value='chapter%206.html';$('ch').onchange=()=>{location.href=$('ch').value};
  p.onchange=()=>pick(p.value);const h=decodeURIComponent(location.hash.slice(1));pick(P[h]?h:'E6.1');addEventListener('hashchange',()=>{const g=decodeURIComponent(location.hash.slice(1));if(P[g]&&g!==cur.id)pick(g)})}
 function pick(id){const d=P[id];$('pb').value=id;try{history.replaceState(null,'','#'+id)}catch(e){}
  const rep=d.kind==='data'&&d.runs.every(r=>r.ys[0].length>1);
