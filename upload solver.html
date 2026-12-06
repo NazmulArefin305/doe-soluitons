@@ -683,7 +683,7 @@ initPanel();
  if(P.roles&&Object.keys(P.roles).length){S.cols.forEach(function(c){if(P.roles[c.name])S.roles[c.j]=P.roles[c.name]});S.ph=null;S.term=0;go()}}
  run();addEventListener('hashchange',run)})();
 
-/* Paper-specific analyses (orthogonal arrays, Taguchi S/N, quantitative regression) driven by optional keys in papers-data.js */
+/* Paper-specific analyses (fractional factorials, S/N summaries, quantitative regression) driven by optional keys in papers-data.js */
 (function(){
 const _go=go;
 function col(n){const c=S.cols.find(c=>c.name===n);return c?S.raw.data.map(r=>r[c.j]):null}
@@ -715,9 +715,9 @@ function extra(){
  const P=S.paper,o=$('main');if(!P||!S.raw||!o)return;let h='';
  try{
   const spec=P.taguchi||P.jet;
-  if(spec){const y=col(spec.response).map(Number),facs=spec.factors.map(n=>({n,v:col(n)}));h+=card(esc(spec.title||'Orthogonal-array analysis'),oaTable('Taguchi / orthogonal array',y,facs,spec.units,'The response here is a published S/N ratio (decibels), so larger is better.'))}
+  if(spec){const y=col(spec.response).map(Number),facs=spec.factors.map(n=>({n,v:col(n)}));h+=card(esc(spec.title||'Factor-level means and sums of squares'),oaTable('Fractional factorial',y,facs,spec.units,'The response here is a published S/N ratio (decibels), so larger is better.'))}
   else if(P.oaContribution){const rn=Object.keys(P.roles).find(k=>P.roles[k]==='resp'),fn=Object.keys(P.roles).filter(k=>P.roles[k]==='fac');
-   h+=card('Orthogonal-array contribution analysis — '+esc(rn),oaTable('L25 orthogonal array',col(rn).map(Number),fn.map(n=>({n,v:col(n)})),null,'Percentage contribution = SS of the factor divided by total SS.'))}
+   h+=card('Percentage contribution of each factor — '+esc(rn),oaTable('5^(4−2) fractional factorial',col(rn).map(Number),fn.map(n=>({n,v:col(n)})),null,'Percentage contribution = SS of the factor divided by total SS.'))}
   if(P.regression){const R=P.regression,y=col(R.response).map(Number),n=y.length,ones=y.map(()=>1),X=[ones],nm=['Intercept'];
    R.predictors.forEach(p=>{X.push(col(p).map(Number));nm.push(esc(p))});
    if(R.extra==='x5sq'){const x5=R.predictors.find(p=>/^x5/.test(p)),v=col(x5).map(Number);X.push(v.map(a=>a*a));nm.push('x5² ('+esc(x5)+' squared)')}
